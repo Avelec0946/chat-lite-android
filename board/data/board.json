@@ -1,8 +1,8 @@
 {
   "schema": 2,
-  "version": 57,
-  "updatedAt": "2026-11-28T15:49:58Z",
-  "hash": "d9ffe2230baffc9d69291f89bc38179be035218e0dd7f476a7c460afbcf7f743",
+  "version": 58,
+  "updatedAt": "2026-11-28T15:58:13Z",
+  "hash": "12b51dd081c669f8f48070a942ab04378f3dfcab90a1b107dbbec69c204c6366",
   "instance": "e90c362a6e56",
   "facts": {
     "product": {
@@ -12,9 +12,9 @@
     },
     "branches": {
       "main": "8bd8aed",
-      "maintenance": "c1ae0b1",
+      "maintenance": "521e6ce",
       "even": false,
-      "aheadBehind": "15/0"
+      "aheadBehind": "14/0"
     },
     "modules": [
       {
@@ -138,7 +138,7 @@
         "lines": 6413
       }
     ],
-    "syncedAt": "2026-11-28T15:49:58Z",
+    "syncedAt": "2026-11-28T15:58:13Z",
     "device": null,
     "installed": {
       "summary": "",
@@ -209,7 +209,7 @@
           "at": "2026-11-28T15:47:43Z",
           "kind": "log",
           "summary": "v5：原子锁 + 版本 CAS + doctor 验全部 commit + 修订上限",
-          "commit": "883a5ccbf194df124c63e85687a45169f1bef591",
+          "commit": "9ec464e78f65aa533f99d18b238604c6c6828aff",
           "by": "agent"
         },
         {
@@ -223,7 +223,7 @@
           "at": "2026-11-28T15:49:57Z",
           "kind": "state",
           "summary": "doing → done",
-          "commit": "c1ae0b185b117c7303131e1a78aa83e545f21f9c",
+          "commit": "1f1004ab7e42927914266ab717ba2dc6574ba971",
           "by": "agent"
         }
       ]
@@ -2052,14 +2052,14 @@
       "kind": "release",
       "title": "半截标题不再入库",
       "current": "半截标题不再入库（预算 64→512 / 拒收 finish_reason=length / 超时 10s→15s）（已合 main、两个包都装机）",
-      "commit": "8bd8aed",
+      "commit": "8bd8aed830751f8e31d40acdecdef29e3a7b32d3",
       "verified": "待验",
       "installedAt": "2026-11-28",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28T12:00:00Z",
-          "commit": "8bd8aed",
+          "commit": "8bd8aed830751f8e31d40acdecdef29e3a7b32d3",
           "summary": "半截标题不再入库",
           "kind": "log"
         }
@@ -2070,14 +2070,14 @@
       "kind": "release",
       "title": "会话标题不再被 16 字硬切",
       "current": "会话标题不再被 16 字硬切（上限 20 / 按标点收口 / 切了必带省略号）（仅 maintenance，已装机）",
-      "commit": "0395f1b",
+      "commit": "0395f1b83c7b3edb0b476dfdcb78572834aebf72",
       "verified": "待验",
       "installedAt": "2026-11-28",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28T12:00:00Z",
-          "commit": "0395f1b",
+          "commit": "0395f1b83c7b3edb0b476dfdcb78572834aebf72",
           "summary": "会话标题不再被 16 字硬切",
           "kind": "log"
         }
@@ -2088,14 +2088,14 @@
       "kind": "release",
       "title": "接口地址带路径前缀时不再被吃掉",
       "current": "接口地址带路径前缀时不再被吃掉（修 opencode Go 报 404）（仅 maintenance，已装机）",
-      "commit": "a76bbed",
+      "commit": "a76bbed51c76423ba81ee5461210e96cd0242849",
       "verified": "待验",
       "installedAt": "2026-11-28",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28T12:00:00Z",
-          "commit": "a76bbed",
+          "commit": "a76bbed51c76423ba81ee5461210e96cd0242849",
           "summary": "接口地址带路径前缀时不再被吃掉",
           "kind": "log"
         }
@@ -2106,14 +2106,14 @@
       "kind": "release",
       "title": "开箱即用 —— 删联网长说明 + 语音接口默认 DeepSeek",
       "current": "开箱即用 —— 删联网长说明 + 语音接口默认 DeepSeek（复用密钥）（仅 maintenance，已装机）",
-      "commit": "c254e76",
+      "commit": "c254e7626060f31a280189813f2a526a40fbd210",
       "verified": "待验",
       "installedAt": "2026-11-18",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-18T12:00:00Z",
-          "commit": "c254e76",
+          "commit": "c254e7626060f31a280189813f2a526a40fbd210",
           "summary": "开箱即用 —— 删联网长说明 + 语音接口默认 DeepSeek",
           "kind": "log"
         }
@@ -2124,14 +2124,14 @@
       "kind": "release",
       "title": "日期提示改挂「本轮用户消息末尾」+ 删除官方 latest_reminder",
       "current": "日期提示改挂「本轮用户消息末尾」+ 删除官方 latest_reminder（仅 maintenance）",
-      "commit": "f67f9dc",
+      "commit": "f67f9dc4bc248fe1930b3ea68a7b5512783b7022",
       "verified": "待验",
       "installedAt": "",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-18T12:00:00Z",
-          "commit": "f67f9dc",
+          "commit": "f67f9dc4bc248fe1930b3ea68a7b5512783b7022",
           "summary": "日期提示改挂「本轮用户消息末尾」+ 删除官方 latest_reminder",
           "kind": "log"
         }
@@ -2142,14 +2142,14 @@
       "kind": "release",
       "title": "官方渠道按地址全量放行 + 删 safety_check + 非官方渠道补齐",
       "current": "官方渠道按地址全量放行 + 删 safety_check + 非官方渠道补齐（[n] 角标 / 官方 OCR 转文本）（仅 maintenance）",
-      "commit": "773da1f",
+      "commit": "773da1f993497e8586303cc1713f0f3afc45b144",
       "verified": "待验",
       "installedAt": "",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-18T12:00:00Z",
-          "commit": "773da1f",
+          "commit": "773da1f993497e8586303cc1713f0f3afc45b144",
           "summary": "官方渠道按地址全量放行 + 删 safety_check + 非官方渠道补齐",
           "kind": "log"
         }
@@ -2160,14 +2160,14 @@
       "kind": "release",
       "title": "接入 DeepSeek 全家桶 API",
       "current": "接入 DeepSeek 全家桶 API（服务端联网 + 引用 + 文件输入 + 标题）+ 语音 DeepSeek 预设（仅 maintenance）",
-      "commit": "8f88b2e",
+      "commit": "8f88b2ebc0ca2ac2f57b441c145a917045e72f35",
       "verified": "待验",
       "installedAt": "",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-18T12:00:00Z",
-          "commit": "8f88b2e",
+          "commit": "8f88b2ebc0ca2ac2f57b441c145a917045e72f35",
           "summary": "接入 DeepSeek 全家桶 API",
           "kind": "log"
         }
@@ -2178,14 +2178,14 @@
       "kind": "release",
       "title": "生图新增 minimax_h3 格式族",
       "current": "生图新增 minimax_h3 格式族（MiniMax H3-Image 4K / JSON 多图编辑）+ 修四处旧账（仅 maintenance）",
-      "commit": "a721001",
+      "commit": "a721001edc1b26e44a048c494593240fb767c2e8",
       "verified": "待验",
       "installedAt": "",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-16T12:00:00Z",
-          "commit": "a721001",
+          "commit": "a721001edc1b26e44a048c494593240fb767c2e8",
           "summary": "生图新增 minimax_h3 格式族",
           "kind": "log"
         }
@@ -2196,14 +2196,14 @@
       "kind": "release",
       "title": "会话标题自动命名",
       "current": "会话标题自动命名（首条消息 → 截断占位 → 模型短标题覆盖）（maintenance）",
-      "commit": "e495f2a",
+      "commit": "e495f2a0091e1b826966f424701b65ee41b268c3",
       "verified": "待验",
       "installedAt": "",
       "links": [],
       "revisions": [
         {
           "at": "2026-10-28T12:00:00Z",
-          "commit": "e495f2a",
+          "commit": "e495f2a0091e1b826966f424701b65ee41b268c3",
           "summary": "会话标题自动命名",
           "kind": "log"
         }
@@ -2214,14 +2214,14 @@
       "kind": "release",
       "title": "语音通话首条消息同样自动命名 + titleAutoEligible 守卫",
       "current": "语音通话首条消息同样自动命名 + titleAutoEligible 守卫（maintenance）",
-      "commit": "7c7820b",
+      "commit": "7c7820ba8db20b7d1b9a4d6e07598229ef24dd62",
       "verified": "待验",
       "installedAt": "",
       "links": [],
       "revisions": [
         {
           "at": "2026-10-28T12:00:00Z",
-          "commit": "7c7820b",
+          "commit": "7c7820ba8db20b7d1b9a4d6e07598229ef24dd62",
           "summary": "语音通话首条消息同样自动命名 + titleAutoEligible 守卫",
           "kind": "log"
         }
@@ -2397,6 +2397,11 @@
       "at": "2026-11-28T15:49:58Z",
       "action": "facts",
       "detail": "sync"
+    },
+    {
+      "at": "2026-11-28T15:58:13Z",
+      "action": "repair",
+      "detail": "接受手工改动（hash d9ffe223 → 重建；facts 重新派生）"
     }
   ]
 }
