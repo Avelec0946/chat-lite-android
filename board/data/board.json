@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "updatedAt": "2026-11-28T14:13:07Z",
+  "updatedAt": "2026-11-28T14:14:44Z",
   "facts": {
     "branches": {
       "main": "8bd8aed",
-      "maintenance": "8bd8aed",
-      "even": true,
-      "aheadBehind": "0/0"
+      "maintenance": "36461e4",
+      "even": false,
+      "aheadBehind": "1/0"
     },
     "product": {
       "name": "3.0",
@@ -139,7 +139,7 @@
       "summary": "",
       "detail": {}
     },
-    "syncedAt": "2026-11-28T14:11:19Z"
+    "syncedAt": "2026-11-28T14:14:21Z"
   },
   "gates": [
     {
@@ -172,7 +172,7 @@
       "id": "todo-900",
       "kind": "task",
       "title": "看板程序化改造（board CLI + HTML）",
-      "current": "程序本体 + 数据 + HTML 已就位，等真用一轮",
+      "current": "已落 maintenance 36461e4；board.html 已生成到书架",
       "status": "doing",
       "priority": "P0",
       "acceptance": "show ≤40 行可读；log 一条命令记完；board.html 折叠两行",
@@ -181,9 +181,15 @@
       "links": [],
       "revisions": [
         {
-          "at": "2026-11-28T14:11:18Z",
+          "at": "2026-11-28T14:14:20Z",
           "commit": "",
           "summary": "落地：schema/CLI/render/迁移"
+        },
+        {
+          "at": "2026-11-28T14:14:44Z",
+          "commit": "36461e46b533165c7df06a0e536907e12a8e990c",
+          "summary": "board 程序落地（CLI + 数据 + 生成器），已推 maintenance",
+          "by": "agent"
         }
       ]
     },
@@ -1881,112 +1887,172 @@
     {
       "id": "v3.0.23",
       "kind": "release",
-      "title": "v3.0.23",
+      "title": "半截标题不再入库",
       "current": "半截标题不再入库（预算 64→512 / 拒收 finish_reason=length / 超时 10s→15s）（已合 main、两个包都装机）",
       "commit": "8bd8aed",
       "verified": "待验",
       "installedAt": "2026-11-28",
       "links": [],
-      "revisions": []
+      "revisions": [
+        {
+          "at": "2026-11-28T12:00:00Z",
+          "commit": "8bd8aed",
+          "summary": "半截标题不再入库"
+        }
+      ]
     },
     {
       "id": "v3.0.22",
       "kind": "release",
-      "title": "v3.0.22",
+      "title": "会话标题不再被 16 字硬切",
       "current": "会话标题不再被 16 字硬切（上限 20 / 按标点收口 / 切了必带省略号）（仅 maintenance，已装机）",
       "commit": "0395f1b",
       "verified": "待验",
       "installedAt": "2026-11-28",
       "links": [],
-      "revisions": []
+      "revisions": [
+        {
+          "at": "2026-11-28T12:00:00Z",
+          "commit": "0395f1b",
+          "summary": "会话标题不再被 16 字硬切"
+        }
+      ]
     },
     {
       "id": "v3.0.21",
       "kind": "release",
-      "title": "v3.0.21",
+      "title": "接口地址带路径前缀时不再被吃掉",
       "current": "接口地址带路径前缀时不再被吃掉（修 opencode Go 报 404）（仅 maintenance，已装机）",
       "commit": "a76bbed",
       "verified": "待验",
       "installedAt": "2026-11-28",
       "links": [],
-      "revisions": []
+      "revisions": [
+        {
+          "at": "2026-11-28T12:00:00Z",
+          "commit": "a76bbed",
+          "summary": "接口地址带路径前缀时不再被吃掉"
+        }
+      ]
     },
     {
       "id": "v3.0.20",
       "kind": "release",
-      "title": "v3.0.20",
+      "title": "开箱即用 —— 删联网长说明 + 语音接口默认 DeepSeek",
       "current": "开箱即用 —— 删联网长说明 + 语音接口默认 DeepSeek（复用密钥）（仅 maintenance，已装机）",
       "commit": "c254e76",
       "verified": "待验",
       "installedAt": "2026-11-18",
       "links": [],
-      "revisions": []
+      "revisions": [
+        {
+          "at": "2026-11-18T12:00:00Z",
+          "commit": "c254e76",
+          "summary": "开箱即用 —— 删联网长说明 + 语音接口默认 DeepSeek"
+        }
+      ]
     },
     {
       "id": "v3.0.19",
       "kind": "release",
-      "title": "v3.0.19",
+      "title": "日期提示改挂「本轮用户消息末尾」+ 删除官方 latest_reminder",
       "current": "日期提示改挂「本轮用户消息末尾」+ 删除官方 latest_reminder（仅 maintenance）",
       "commit": "f67f9dc",
       "verified": "待验",
       "installedAt": "",
       "links": [],
-      "revisions": []
+      "revisions": [
+        {
+          "at": "2026-11-18T12:00:00Z",
+          "commit": "f67f9dc",
+          "summary": "日期提示改挂「本轮用户消息末尾」+ 删除官方 latest_reminder"
+        }
+      ]
     },
     {
       "id": "v3.0.18",
       "kind": "release",
-      "title": "v3.0.18",
+      "title": "官方渠道按地址全量放行 + 删 safety_check + 非官方渠道补齐",
       "current": "官方渠道按地址全量放行 + 删 safety_check + 非官方渠道补齐（[n] 角标 / 官方 OCR 转文本）（仅 maintenance）",
       "commit": "773da1f",
       "verified": "待验",
       "installedAt": "",
       "links": [],
-      "revisions": []
+      "revisions": [
+        {
+          "at": "2026-11-18T12:00:00Z",
+          "commit": "773da1f",
+          "summary": "官方渠道按地址全量放行 + 删 safety_check + 非官方渠道补齐"
+        }
+      ]
     },
     {
       "id": "v3.0.17",
       "kind": "release",
-      "title": "v3.0.17",
+      "title": "接入 DeepSeek 全家桶 API",
       "current": "接入 DeepSeek 全家桶 API（服务端联网 + 引用 + 文件输入 + 标题）+ 语音 DeepSeek 预设（仅 maintenance）",
       "commit": "8f88b2e",
       "verified": "待验",
       "installedAt": "",
       "links": [],
-      "revisions": []
+      "revisions": [
+        {
+          "at": "2026-11-18T12:00:00Z",
+          "commit": "8f88b2e",
+          "summary": "接入 DeepSeek 全家桶 API"
+        }
+      ]
     },
     {
       "id": "v3.0.16",
       "kind": "release",
-      "title": "v3.0.16",
+      "title": "生图新增 minimax_h3 格式族",
       "current": "生图新增 minimax_h3 格式族（MiniMax H3-Image 4K / JSON 多图编辑）+ 修四处旧账（仅 maintenance）",
       "commit": "a721001",
       "verified": "待验",
       "installedAt": "",
       "links": [],
-      "revisions": []
+      "revisions": [
+        {
+          "at": "2026-11-16T12:00:00Z",
+          "commit": "a721001",
+          "summary": "生图新增 minimax_h3 格式族"
+        }
+      ]
     },
     {
       "id": "v3.0.7",
       "kind": "release",
-      "title": "v3.0.7",
+      "title": "会话标题自动命名",
       "current": "会话标题自动命名（首条消息 → 截断占位 → 模型短标题覆盖）（maintenance）",
       "commit": "e495f2a",
       "verified": "待验",
       "installedAt": "",
       "links": [],
-      "revisions": []
+      "revisions": [
+        {
+          "at": "2026-10-28T12:00:00Z",
+          "commit": "e495f2a",
+          "summary": "会话标题自动命名"
+        }
+      ]
     },
     {
       "id": "v3.0.7b",
       "kind": "release",
-      "title": "v3.0.7b",
+      "title": "语音通话首条消息同样自动命名 + titleAutoEligible 守卫",
       "current": "语音通话首条消息同样自动命名 + titleAutoEligible 守卫（maintenance）",
       "commit": "7c7820b",
       "verified": "待验",
       "installedAt": "",
       "links": [],
-      "revisions": []
+      "revisions": [
+        {
+          "at": "2026-10-28T12:00:00Z",
+          "commit": "7c7820b",
+          "summary": "语音通话首条消息同样自动命名 + titleAutoEligible 守卫"
+        }
+      ]
     },
     {
       "id": "doc-001",
@@ -2028,5 +2094,5 @@
       "revisions": []
     }
   ],
-  "hash": "81c495b34f19c7406ea9eeffea5998710bc61fb3ad99235267337a4c5438f72d"
+  "hash": "ffecb1e82ac8b54340122ac6a0ffb6ffe1a6a3ae2a83ebf641444e9580cf8ef2"
 }
