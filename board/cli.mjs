@@ -16,7 +16,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..');
 const DATA = path.join(HERE, 'data', 'board.json');
 const STATE = path.join(HERE, '.state', 'last-read.json');
-const OUT_HTML = path.join(ZONES.vault, 'chat-lite-看板.html');
+const OUT_HTML = process.env.BOARD_HTML ? path.resolve(process.env.BOARD_HTML) : path.join(ZONES.vault, 'chat-lite-看板.html');
+const ALLOW_FOREIGN = process.env.BOARD_ALLOW_FOREIGN === '1';   // 只给副本/预览用
 const LOCK = DATA + '.lock';
 
 const INSTANCE = crypto.createHash('sha256').update(String(REPO) + '|' + DATA).digest('hex').slice(0, 12);
@@ -50,7 +51,12 @@ function withLock(fn) {
       let pid = 0;
       try { pid = parseInt(String(fs.readFileSync(LOCK, 'utf8')).split(/\s+/)[0], 10) || 0; } catch (e2) {}
       const stt = pidState(pid);
-      if (stt === 'dead') { try { fs.unlinkSync(LOCK); } catch (e3) {} continue; }
+      if (stt === 'dead') {
+        // 原子抢占：rename 成功者才负责删；rename 失败说明别人先动手，直接重试
+        const grave = LOCK + '.stale.' + process.pid + '.' + Date.now();
+        try { fs.renameSync(LOCK, grave); try { fs.unlinkSync(grave); } catch (e3) {} } catch (e4) {}
+        continue;
+      }
       if (stt === 'unknown' && !pid) {
         if (Date.now() - t0 > 5000) die('E_LOCK', '锁文件内容不可读（' + LOCK + '），且 5s 没等到它消失', '确认没有进程在写后手工删掉它');
       }
@@ -68,7 +74,7 @@ function load() {
   try { d = JSON.parse(fs.readFileSync(DATA, 'utf8')); }
   catch (e) { die('E_CORRUPT', 'board.json 不是合法 JSON（' + e.message.slice(0, 80) + '）', '从 git 取回上一版：git -C ' + REPO + ' checkout -- board/data/board.json'); }
   if (d.schema !== SCHEMA) die('E_SCHEMA', '数据 schema=' + d.schema + '，程序要 ' + SCHEMA, 'node board/cli.mjs migrate');
-  if (d.instance && d.instance !== INSTANCE) die('E_WRONG_INSTANCE', '这份 board.json 属于另一个实例（' + d.instance + ' ≠ ' + INSTANCE + '）', '每个仓库只能有自己的 board/data/board.json');
+  if (!ALLOW_FOREIGN && d.instance && d.instance !== INSTANCE) die('E_WRONG_INSTANCE', '这份 board.json 属于另一个实例（' + d.instance + ' ≠ ' + INSTANCE + '）', '每个仓库只能有自己的 board/data/board.json');
   return d;
 }
 function digest(d) {
@@ -81,14 +87,39 @@ function verify(d) {
   if (digest(d) !== d.hash) die('E_TAMPERED', '完整性校验失败：board.json 被绕过 CLI 改过', '核对后 node board/cli.mjs repair --accept');
 }
 function writeOnce(d) {
+  // 拿不到锁也不能覆盖别人的写：CAS on version（基线来自 load）
+  if (d.__baseVersion !== undefined) {
+    let disk = null;
+    try { disk = JSON.parse(fs.readFileSync(DATA, 'utf8')).version; } catch (e) {}
+    if (disk !== null && disk !== d.__baseVersion) {
+      die('E_CONFLICT', '数据在你读取之后被改过（基线 v' + d.__baseVersion + '，磁盘 v' + disk + '），本次写入已放弃', '重跑这条命令即可（不会重复写入）');
+    }
+    Object.defineProperty(d, '__baseVersion', { value: undefined, enumerable: false, configurable: true });
+  }
   d.schema = SCHEMA;
   d.instance = INSTANCE;
   d.version = (Number(d.version) || 0) + 1;
   d.updatedAt = nowISO();
   d.hash = digest(d);
-  const tmp = DATA + '.tmp';
+  const tmp = DATA + '.tmp.' + process.pid;
   fs.writeFileSync(tmp, JSON.stringify(d, null, 2) + '\n', 'utf8');
   fs.renameSync(tmp, DATA);
+}
+function capRevisions(d, item) {
+  if (!item || !Array.isArray(item.revisions) || item.revisions.length <= 200) return;
+  const moved = item.revisions.splice(0, item.revisions.length - 200);
+  d.history = d.history || [];
+  moved.forEach(r => d.history.push({ id: item.id, rev: r }));
+  if (d.history.length > 5000) {
+    const drop = d.history.length - 5000;
+    d.history.splice(0, drop);
+    d.historyDropped = (Number(d.historyDropped) || 0) + drop;
+  }
+}
+function ancestorSet() {
+  const out = git(['rev-list', 'HEAD']);
+  if (!out) return null;
+  return new Set(out.split(/\s+/).filter(Boolean));
 }
 function audit(d, action, detail) {
   d.audit = d.audit || [];
@@ -100,7 +131,7 @@ function render(d, opts) {
     let prev = '';
     try { prev = fs.readFileSync(OUT_HTML, 'utf8'); } catch (e) {}
     const m = prev.match(/data-board-instance="([^"]*)"/);
-    if (m && m[1] && m[1] !== INSTANCE && !(opts && opts.force)) {
+    if (!ALLOW_FOREIGN && m && m[1] && m[1] !== INSTANCE && !(opts && opts.force)) {
       die('E_HTML_FOREIGN', '书架上那份 board.html 属于另一个实例（' + m[1] + '），拒绝覆盖', '确认要接管就加 --force；正常只应由本仓库的 render 写它');
     }
   }
@@ -114,17 +145,13 @@ function mutate(action, fn) {
   return withLock(() => {
     const d = load();
     verify(d);
+    Object.defineProperty(d, '__baseVersion', { value: d.version, enumerable: false, configurable: true });
     let traced = 0;
     const trace = (item, o) => {
       if (!item) die('E_INTERNAL', 'trace 需要条目');
       item.revisions = item.revisions || [];
       item.revisions.push({ at: nowISO(), kind: o.kind, summary: cap('summary', o.summary), commit: o.commit || '', by: o.by || 'agent' });
-      if (item.revisions.length > 200) {
-        const moved = item.revisions.splice(0, item.revisions.length - 200);
-        d.history = d.history || [];
-        moved.forEach(r => d.history.push({ id: item.id, rev: r }));
-        if (d.history.length > 5000) d.history.splice(0, d.history.length - 5000);
-      }
+      capRevisions(d, item);
       traced++;
     };
     const auditBefore = (d.audit || []).length;
@@ -135,8 +162,8 @@ function mutate(action, fn) {
     try { render(d); }
     catch (e) {
       console.error('E_RENDER  数据已写入（v' + d.version + '），但 chat-lite-看板.html 没刷新：' + e.message);
+      console.error('           不要重跑这次命令（会重复写入）；修好渲染路径后单独跑 render 即可。');
       process.exitCode = 3;
-      return Object.assign({ __renderFailed: true }, out || {});
     }
     return out === undefined ? d : out;
   });
@@ -293,9 +320,8 @@ CMD.item = (d, a) => {
     checkFlags(a, ['kind', 'title', 'current', 'acceptance', 'priority', 'status', 'source', 'id', 'links', 'allow-missing', 'commit', 'verified', 'installedAt', 'evidence', 'why'], 'item add');
     const kind = String(a.flags.kind || 'task');
     if (!KINDS[kind]) die('E_KIND', '未知 kind：' + kind + '（task/rule/lesson/release/doc）');
-    const id = a.flags.id ? cap('id', a.flags.id) : (kind === 'task' ? nextTaskId(d) : nextId(d, kind));
-    if (idsOf(d).has(id)) die('E_DUP', 'id 已存在：' + id, 'node board/cli.mjs item list --kind ' + kind);
-    const it = { id, kind, revisions: [] };
+    const wanted = a.flags.id ? cap('id', a.flags.id) : '';
+    const it = { id: wanted || '__pending__', kind, revisions: [] };
     applyFlags(it, a, ['title', 'current', 'why', 'acceptance', 'evidence', 'source']);
     if (a.flags.priority) it.priority = String(a.flags.priority);
     if (kind === 'task') { it.status = a.flags.status ? String(a.flags.status) : 'todo'; it.priority = it.priority || 'P2'; }
@@ -306,10 +332,18 @@ CMD.item = (d, a) => {
       const arr = String(a.flags.links).split(',').map(s => s.trim()).filter(Boolean);
       it.links = arr.map(p => { const c = checkPath(p, { base: REPO, allowMissing: !!a.flags['allow-missing'] }); return { path: c.path, zone: c.zone }; });
     }
-    const errs = validateItem(it, idsOf(d), { allowMissingLinks: !!a.flags['allow-missing'] });
-    if (errs.length) die('E_INVALID', errs.join('; '), kind === 'task' && !it.acceptance ? '补验收：item add --acceptance "怎么算做完"，或加 --status parked 先搁置' : undefined);
-    mutate('add', (dd, tr) => { dd.items.push(it); tr(it, { kind: 'add', summary: '创建：' + cap('title', it.title) }); return it; });
-    console.log('added ' + it.id + '  ' + (it.status || it.verified || '') + '  ' + it.title);
+    const saved = mutate('add', (dd, tr) => {
+      const id = wanted || (kind === 'task' ? nextTaskId(dd) : nextId(dd, kind));   // id 必须在锁内定
+      if (dd.items.some(x => x.id === id)) die('E_DUP', 'id 已存在：' + id, 'node board/cli.mjs item list --kind ' + kind);
+      it.id = id;
+      if (kind === 'release' && it.commit) { try { proveCommit(String(it.commit)); } catch (e) { die(e.code || 'E_BAD_COMMIT', e.message); } }
+      const errs = validateItem(it, new Set(dd.items.map(x => x.id)), { allowMissingLinks: !!a.flags['allow-missing'] });
+      if (errs.length) die('E_INVALID', errs.join('; '), kind === 'task' && !it.acceptance ? '补验收：item add --acceptance "怎么算做完"，或加 --status parked 先搁置' : undefined);
+      dd.items.push(it);
+      tr(it, { kind: 'add', summary: '创建：' + cap('title', it.title) });
+      return it;
+    });
+    console.log('added ' + saved.id + '  ' + (saved.status || saved.verified || '') + '  ' + saved.title);
     return;
   }
   if (sub === 'state') {
@@ -510,11 +544,21 @@ CMD.doctor = (d) => {
     issues.push('E_STALE_UNVERIFIED 不在 git 仓库里，facts 无法核验（不许假装是最新的）');
   } else {
     factsStale(d).forEach(k => issues.push('E_STALE facts.' + k + ' 与 git 不一致 → facts sync'));
+    // 所有 commit 都验（一次 rev-list 建祖先集合，避免上千次 spawn）
+    const anc = ancestorSet();
+    const bad = new Set();
+    const check = (c, where) => {
+      if (!c || bad.has(c)) return;
+      if (!anc || !anc.has(c)) { bad.add(c); issues.push('E_REV ' + where + ' 的 commit 不在当前历史里：' + String(c).slice(0, 8)); }
+    };
     d.items.forEach(it => {
-      const last = (it.revisions || []).filter(r => r.commit).slice(-1)[0];
-      if (!last) return;
-      try { proveCommit(String(last.commit)); } catch (e) { issues.push(it.id + ' ' + (e.code || 'E_BAD_COMMIT') + ' revision.commit ' + String(last.commit).slice(0, 8)); }
+      if (it.kind === 'release') check(it.commit, it.id + '.commit');
+      (it.revisions || []).forEach((r, i) => check(r.commit, it.id + '.rev[' + i + ']'));
     });
+    (d.history || []).forEach((h, i) => check(h.rev && h.rev.commit, 'history[' + i + ']'));
+    if ((d.history || []).length > 5000) issues.push('E_HISTORY 超过 5000 条（应已滚动）');
+    if (Number(d.historyDropped) > 0) issues.push('E_HISTORY_DROPPED 因上限丢弃了 ' + d.historyDropped + ' 条历史');
+    if (fs.existsSync(LOCK)) issues.push('E_LOCK_HELD 有进程正持锁（写入会被挡），doctor 的"绿"不代表能写');
   }
   const f = d.facts || {};
   if (!f.syncedAt) issues.push('E_STALE 从未 sync 过 facts');
@@ -575,7 +619,8 @@ CMD.import = (d, a) => {
   const errs = [];
   const seen = new Set();
   const seenSig = new Set();
-  const badGates = !Array.isArray(payload.gates) ? 'gates 必须是数组'
+  const badGates = payload.gates === undefined ? ''
+    : !Array.isArray(payload.gates) ? 'gates 必须是数组'
     : !payload.gates.length ? 'gates 不能为空（执行规则不能靠 import 清掉）'
     : payload.gates.filter(g => !g || typeof g.short !== 'string' || !g.short.trim() || typeof g.text !== 'string' || !g.text.trim()).length ? 'gates 每项必须有非空 short 与 text' : '';
   if (badGates) die('E_GATES', 'import 的 gates 不合法：' + badGates);
@@ -611,7 +656,9 @@ CMD.import = (d, a) => {
       const keptSig = new Set(kept.map(k => stableStringify(k)));
       const extra = (it.revisions || []).filter(r => !keptSig.has(stableStringify(r)))
         .map(r => Object.assign({}, r, { kind: 'import' }));
-      dd.items[dd.items.indexOf(old)] = Object.assign({}, it, { revisions: kept.concat(extra) });
+      const merged = Object.assign({}, it, { revisions: kept.concat(extra) });
+      capRevisions(dd, merged);
+      dd.items[dd.items.indexOf(old)] = merged;
       changed++;
       tr(it, { kind: 'import', summary: '导入覆盖：' + cap('title', it.title) });
     });

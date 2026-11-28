@@ -5,7 +5,8 @@
 - **facts**（产品版本 / 两分支 / 平齐 / 装机 / 模块 ?v=）由程序从 git、`android/app/build.gradle`、`www/index.html`、adb 派生；**import 不能改 facts**。
 - **条目**只有五类：`task` / `rule` / `lesson` / `release` / `doc`。
 - **每次写都留痕**：`log / state / set / add / drop / merge / import` 全部落一条 revision（状态变化也看得见）。
-- **只有一条写入口**：所有写操作走 `withLock → load → verify → mutate → 版本+1 → 原子写`；锁按**进程三态**判定（活 / 死 / 未知，未知一律不当死），活锁绝不抢占，死锁立即清，180s 拿不到 → `E_LOCK`。
+- **只有一条写入口**：所有写操作走 `withLock → load → verify → mutate → 版本+1 → 原子写`；锁按**进程三态**判定（活 / 死 / 未知，未知一律不当死），活锁绝不抢占，死锁用 **rename 原子抢占**（不是 unlink），180s 拿不到 → `E_LOCK`。
+- **写入还有第二道闸**：每次写都把 `load` 时的版本当作基线，落盘前重读磁盘版本，不一致就 `E_CONFLICT`（重跑即可，绝不覆盖别人的写）。锁失效也不会静默丢数据。
 - **实例绑定**：`board.json` 和生成的 HTML 都带 `instance`（仓库+数据路径的指纹）。拿别的实例的数据来跑会 `E_WRONG_INSTANCE`；覆盖别人实例的 HTML 会 `E_HTML_FOREIGN`（`--force` 才能接管）。
 - **数据带版本与 hash**：`version` 每写 +1；`hash` 覆盖**整个文档（除 hash 自己）**，多一个键都算篡改。hash 缺失或被改 → `E_TAMPERED`。
 - **facts 只能派生**：`repair` / `migrate` 会按 git 重新计算 facts，手写的假版本号/假分支留不下来；没有 git 时 doctor 直接报 `E_STALE_UNVERIFIED`，不许假装最新。
@@ -50,6 +51,8 @@ node board/cli.mjs repair --accept
 | 链接指向目录 | `E_NOT_FILE` | 链接只收文件 |
 | 数据写成功但渲染失败 | 退出码 **3** + `E_RENDER` | 明确告诉你"数据已写、chat-lite-看板.html 没刷新" |
 | 数据/HTML 属于别的实例 | `E_WRONG_INSTANCE` `E_HTML_FOREIGN` | 一个仓库一份数据、一份展示 |
+| 读之后别人写过 | `E_CONFLICT` | 重跑即可；绝不覆盖 |
+| revision/release 的 commit 不在历史里 | `E_REV` / `E_BAD_COMMIT` | doctor 验**全部** commit（一次 `rev-list` 建集合，不是抽查最后一条） |
 
 ## 三区（唯一允许放材料的地方）
 
@@ -72,5 +75,10 @@ node board/cli.mjs repair --accept              # 直接手改 board.json 后确
 `import` 只改条目与 gates，**不碰 facts、也永远不删条目**（`--replace` 已移除；要作废用 `item drop`，会留 tombstone）。
 导入带来的新 revision 一律记成 `kind:'import'`（不能伪装成 log/state）；`at` 必须合法、不能在未来、不能倒序。
 条目历史只增不减；单个条目超过 200 条 revision 时，最旧的滚进 `data.history`（不丢，只是不再逐条渲染）。
+`data.history` 上限 5000，超出会丢最旧的并记在 `historyDropped`（doctor 会报 `E_HISTORY_DROPPED`）。
+`import` 也走同一套滚动，不会把 5000 条塞进单条目。
+
+**测试/预览钩子**（不是特权后门）：
+`BOARD_HTML=<path>` 改渲染目标（副本别写书架上那份）；`BOARD_ALLOW_FOREIGN=1` 放开实例校验（只给副本用）。
 
 `repair --accept` 只重建 hash：**facts 会按 git 重新派生，陌生的顶层键会被丢弃**（并记 audit + 打警告）。
