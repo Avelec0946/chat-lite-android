@@ -1,0 +1,2032 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-11-28T14:13:07Z",
+  "facts": {
+    "branches": {
+      "main": "8bd8aed",
+      "maintenance": "8bd8aed",
+      "even": true,
+      "aheadBehind": "0/0"
+    },
+    "product": {
+      "name": "3.0",
+      "versionCode": 3
+    },
+    "modules": [
+      {
+        "file": "github-dark.min.css",
+        "ver": 116,
+        "lines": 10
+      },
+      {
+        "file": "katex.min.css",
+        "ver": 116,
+        "lines": 2
+      },
+      {
+        "file": "style.css",
+        "ver": 139,
+        "lines": 1623
+      },
+      {
+        "file": "highlight.min.js",
+        "ver": 116,
+        "lines": 1213
+      },
+      {
+        "file": "marked.min.js",
+        "ver": 116,
+        "lines": 7
+      },
+      {
+        "file": "katex.min.js",
+        "ver": 116,
+        "lines": 1
+      },
+      {
+        "file": "latex.js",
+        "ver": 119,
+        "lines": 407
+      },
+      {
+        "file": "db.js",
+        "ver": 139,
+        "lines": 619
+      },
+      {
+        "file": "haptics.js",
+        "ver": 116,
+        "lines": 260
+      },
+      {
+        "file": "providers.js",
+        "ver": 103,
+        "lines": 552
+      },
+      {
+        "file": "web-search.js",
+        "ver": 8,
+        "lines": 578
+      },
+      {
+        "file": "ds-suite.js",
+        "ver": 3,
+        "lines": 920
+      },
+      {
+        "file": "agent-loop.js",
+        "ver": 7,
+        "lines": 736
+      },
+      {
+        "file": "auto-title.js",
+        "ver": 5,
+        "lines": 376
+      },
+      {
+        "file": "image-gen.js",
+        "ver": 129,
+        "lines": 3947
+      },
+      {
+        "file": "conversation.js",
+        "ver": 117,
+        "lines": 1125
+      },
+      {
+        "file": "chat.js",
+        "ver": 145,
+        "lines": 2037
+      },
+      {
+        "file": "io.js",
+        "ver": 128,
+        "lines": 1322
+      },
+      {
+        "file": "gesture-helpers.js",
+        "ver": 102,
+        "lines": 193
+      },
+      {
+        "file": "app.js",
+        "ver": 134,
+        "lines": 1959
+      },
+      {
+        "file": "voice-director.js",
+        "ver": 129,
+        "lines": 1792
+      },
+      {
+        "file": "voice-provider.js",
+        "ver": 129,
+        "lines": 508
+      },
+      {
+        "file": "voice-settings.js",
+        "ver": 131,
+        "lines": 617
+      },
+      {
+        "file": "voice.js",
+        "ver": 140,
+        "lines": 6413
+      }
+    ],
+    "device": null,
+    "installed": {
+      "summary": "",
+      "detail": {}
+    },
+    "syncedAt": "2026-11-28T14:11:19Z"
+  },
+  "gates": [
+    {
+      "short": "先读本板",
+      "text": "每次开工先 node board/cli.mjs show（或看 board.html），不读不写"
+    },
+    {
+      "short": "只改 maintenance",
+      "text": "改动只落 maintenance / feature；用户明确说推 main 才动 main"
+    },
+    {
+      "short": "手机连着就推主包",
+      "text": "真机在线时，维护包与主包都要装机（两个包名不同，可共存）"
+    },
+    {
+      "short": "不编辑生成物",
+      "text": "board.html / 看板快照是派生物，手改会被覆盖；只改 board.json（走 CLI）"
+    },
+    {
+      "short": "写条目必带 commit",
+      "text": "任何变更记录必须带 --commit <hash>，分析型条目也必须给 NULL 之外的真实提交或标 parked"
+    },
+    {
+      "short": "只写三区",
+      "text": "仓库=程序本体 / 书架=文档 / 工作区=脚手架；越界写入直接报 E_PATH_DENIED"
+    }
+  ],
+  "items": [
+    {
+      "id": "todo-900",
+      "kind": "task",
+      "title": "看板程序化改造（board CLI + HTML）",
+      "current": "程序本体 + 数据 + HTML 已就位，等真用一轮",
+      "status": "doing",
+      "priority": "P0",
+      "acceptance": "show ≤40 行可读；log 一条命令记完；board.html 折叠两行",
+      "evidence": "board/cli.mjs + board/lib/*",
+      "source": "2026-11-28 用户拍板",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28T14:11:18Z",
+          "commit": "",
+          "summary": "落地：schema/CLI/render/迁移"
+        }
+      ]
+    },
+    {
+      "id": "todo-901",
+      "kind": "task",
+      "title": "旧看板 77 条待办逐条定性",
+      "current": "已全部导入为 parked，等用的时候再激活",
+      "status": "todo",
+      "priority": "P1",
+      "acceptance": "每条非 parked 的有验收判据；作废的标 done/dropped",
+      "evidence": "旧看板 §2.x",
+      "source": "2026-11-28 审计 P4-1",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-902",
+      "kind": "task",
+      "title": "opencode 渠道补齐（模型列表 + session 头）",
+      "current": "地址前缀已修；还差模型列表与 x-opencode-session",
+      "status": "todo",
+      "priority": "P2",
+      "acceptance": "真机发一条 200，侧栏能选到模型",
+      "evidence": "§4.28 真机 200/859ms",
+      "source": "2026-11-28",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-001",
+      "kind": "task",
+      "title": "数据结构：convGroups[] + conv.groupId",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：数据结构：convGroups[] + conv.groupId"
+        }
+      ]
+    },
+    {
+      "id": "todo-002",
+      "kind": "task",
+      "title": "拖动建组",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：拖动建组"
+        }
+      ]
+    },
+    {
+      "id": "todo-003",
+      "kind": "task",
+      "title": "组名唯一性校验",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：组名唯一性校验"
+        }
+      ]
+    },
+    {
+      "id": "todo-004",
+      "kind": "task",
+      "title": "自动解散",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：自动解散"
+        }
+      ]
+    },
+    {
+      "id": "todo-005",
+      "kind": "task",
+      "title": "组收折",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：组收折"
+        }
+      ]
+    },
+    {
+      "id": "todo-006",
+      "kind": "task",
+      "title": "混合排序",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：混合排序"
+        }
+      ]
+    },
+    {
+      "id": "todo-007",
+      "kind": "task",
+      "title": "长按组名菜单",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：长按组名菜单"
+        }
+      ]
+    },
+    {
+      "id": "todo-008",
+      "kind": "task",
+      "title": "数据结构扩展：images[].ownerConvId + sharedConvIds + featured",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-009",
+      "kind": "task",
+      "title": "画廊页面 HTML + CSS",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-010",
+      "kind": "task",
+      "title": "画廊背景模糊化",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-011",
+      "kind": "task",
+      "title": "横向导航：对话界面右滑进画廊",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-012",
+      "kind": "task",
+      "title": "横向导航：画廊左滑返回对话界面",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-013",
+      "kind": "task",
+      "title": "轮播展示框",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-014",
+      "kind": "task",
+      "title": "两列瀑布流",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-015",
+      "kind": "task",
+      "title": "长按图片菜单",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-016",
+      "kind": "task",
+      "title": "画廊内生图入口",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-017",
+      "kind": "task",
+      "title": "外部图片导入",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-018",
+      "kind": "task",
+      "title": "生图参数收敛成底部 Sheet",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-019",
+      "kind": "task",
+      "title": "两层数据模型 generation + image",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-020",
+      "kind": "task",
+      "title": "buildImageSizeConfig 里 3 处格式名分支",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段2：角色画廊核心",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-021",
+      "kind": "task",
+      "title": "画廊长按菜单加「保存到相册」",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段3：F2 + 总图集 + 会话列表左滑",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-022",
+      "kind": "task",
+      "title": "总图集页面",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段3：F2 + 总图集 + 会话列表左滑",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-023",
+      "kind": "task",
+      "title": "横向导航：生图界面右滑进总图集",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段3：F2 + 总图集 + 会话列表左滑",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-024",
+      "kind": "task",
+      "title": "横向导航：总图集左滑返回生图界面",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段3：F2 + 总图集 + 会话列表左滑",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-025",
+      "kind": "task",
+      "title": "生图界面顶部「历史」图标按钮",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段3：F2 + 总图集 + 会话列表左滑",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-026",
+      "kind": "task",
+      "title": "横向导航：对话界面左滑呼出会话列表",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段3：F2 + 总图集 + 会话列表左滑",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-027",
+      "kind": "task",
+      "title": "画廊「设为会话背景」功能",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段4：F3 背景关联完善",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-028",
+      "kind": "task",
+      "title": "画廊背景继承的视觉处理",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段4：F3 背景关联完善",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-029",
+      "kind": "task",
+      "title": "背景应用后的 UI 更新",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §阶段4：F3 背景关联完善",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-030",
+      "kind": "task",
+      "title": "节点绑定功能",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §后续增强（不在当前批次）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-031",
+      "kind": "task",
+      "title": "剪贴板换绑流程",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §后续增强（不在当前批次）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-032",
+      "kind": "task",
+      "title": "缩略图存储",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §后续增强（不在当前批次）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-033",
+      "kind": "task",
+      "title": "分支树节点缩略图展示",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §后续增强（不在当前批次）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-034",
+      "kind": "task",
+      "title": "会话界面节点下缩略图展示",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §后续增强（不在当前批次）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-035",
+      "kind": "task",
+      "title": "「按会话顺序」排序模式",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §后续增强（不在当前批次）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-036",
+      "kind": "task",
+      "title": "D2 对指定断点续写",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §批次3 剩余项",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-037",
+      "kind": "task",
+      "title": "D3 可添加常用指令",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §批次3 剩余项",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-038",
+      "kind": "task",
+      "title": "E1 命令标签",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §批次3 剩余项",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-039",
+      "kind": "task",
+      "title": "E2 临时提示词",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §批次3 剩余项",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-040",
+      "kind": "task",
+      "title": "G1 完整 LaTeX 支持",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §批次3 剩余项",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：G1 完整 LaTeX 支持"
+        }
+      ]
+    },
+    {
+      "id": "todo-041",
+      "kind": "task",
+      "title": "D1 重新润色",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §批次3 剩余项",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-042",
+      "kind": "task",
+      "title": "D5 上下文长度占用",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §批次4",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-043",
+      "kind": "task",
+      "title": "A3 流式自动模式回退打断",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §批次4",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-044",
+      "kind": "task",
+      "title": "G2 防沉迷",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §批次4",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-045",
+      "kind": "task",
+      "title": "C2 右侧滑条",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.3 遗留问题",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-046",
+      "kind": "task",
+      "title": "后台生图请求被中断",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.3 遗留问题",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-047",
+      "kind": "task",
+      "title": "华为平板 M6 振动不工作 —— 判定为硬件故障，改代码无用：命令满振幅抵达系统",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.3 遗留问题",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-048",
+      "kind": "task",
+      "title": "华为特有一致性：应用在后台时振动请求被整体丢弃",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.3 遗留问题",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-049",
+      "kind": "task",
+      "title": "tools/ 目录",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.3 遗留问题",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-050",
+      "kind": "task",
+      "title": "package.json 的 version 仍是 1.0.0",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.3 遗留问题",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-051",
+      "kind": "task",
+      "title": "导出/导入图片一致性 —— 主路径 v3.0.4 已验",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-052",
+      "kind": "task",
+      "title": "缺文件提示改成「文件缺失」，现在报的是「旧版本空文件」",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-053",
+      "kind": "task",
+      "title": "参考图离开视图时询问「保留 / 清空」",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-054",
+      "kind": "task",
+      "title": "生图参数收敛成底部 Sheet",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-055",
+      "kind": "task",
+      "title": "两层数据模型 generation + image",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-056",
+      "kind": "task",
+      "title": "buildImageSizeConfig 里 3 处格式名分支 → 已并入 §2.1 阶段2",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-057",
+      "kind": "task",
+      "title": "真机竖屏手指点顶栏入口",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-058",
+      "kind": "task",
+      "title": "真机删除文件失败时的提示",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-059",
+      "kind": "task",
+      "title": "打断手感 / 外放回声 / 蓝牙耳机 / 息屏通话",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-060",
+      "kind": "task",
+      "title": "WSOLA 主观音质、耳机-外放预设切换的实际手感",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-061",
+      "kind": "task",
+      "title": "有思考时首句前 ~0.5s 停顿",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-062",
+      "kind": "task",
+      "title": "真机 406px 宽下「用户字幕行 + 打断按钮」挤压",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-063",
+      "kind": "task",
+      "title": "AudioContext 从不 close()、prewarmFillers 预热定时器无句柄 → v3.0.1 …",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：AudioContext 从不 close()、prewarmFillers 预热定时器无句柄 → v3.0.1 已修"
+        }
+      ]
+    },
+    {
+      "id": "todo-064",
+      "kind": "task",
+      "title": "句间空白看不出是哪一句造成的 → v3.0.1 已加逐句仪表",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：句间空白看不出是哪一句造成的 → v3.0.1 已加逐句仪表"
+        }
+      ]
+    },
+    {
+      "id": "todo-065",
+      "kind": "task",
+      "title": "perfPrefix 偏敏感",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-066",
+      "kind": "task",
+      "title": "thinking=follow 时首字 ~1.4s",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-067",
+      "kind": "task",
+      "title": "同一份文件在历史里出现两次会各带一遍",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-068",
+      "kind": "task",
+      "title": "出声保活在入耳式耳机高音量下可能出现极轻低频",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-069",
+      "kind": "task",
+      "title": "句间饿死：v130 实测最长 1819ms / v131 752ms，属 TTS 流式下发抖动，非单点可修 —— …",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-070",
+      "kind": "task",
+      "title": "用户会话绑了英文「Tone & Bias Control」模型修饰，与「温暖陪伴」人设互相拉扯",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-071",
+      "kind": "task",
+      "title": "仅剩「历史缺图」，用户已决定不补",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-072",
+      "kind": "task",
+      "title": "语音通话里说「帮我查一下今天的新闻」目前不会联网。三条理由：",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-073",
+      "kind": "task",
+      "title": "失败的是 [3] 块里针对 importAllData 的那 3 条",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-074",
+      "kind": "task",
+      "title": "错误统一走 extractImageApiError：base_resp.status_code / 顶层 {ty…",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：错误统一走 extractImageApiError：base_resp.status_code / 顶层 {type…"
+        }
+      ]
+    },
+    {
+      "id": "todo-075",
+      "kind": "task",
+      "title": "402 → 「账户余额不足",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：402 → 「账户余额不足"
+        }
+      ]
+    },
+    {
+      "id": "todo-076",
+      "kind": "task",
+      "title": "批量上限跟随 features.maxBatch",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：批量上限跟随 features.maxBatch"
+        }
+      ]
+    },
+    {
+      "id": "todo-077",
+      "kind": "task",
+      "title": "/v1/models 探测跳过 MiniMax 图像渠道",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：/v1/models 探测跳过 MiniMax 图像渠道"
+        }
+      ]
+    },
+    {
+      "id": "todo-078",
+      "kind": "task",
+      "title": "image-01 的 minimax 族已整体删除",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：image-01 的 minimax 族已整体删除"
+        }
+      ]
+    },
+    {
+      "id": "todo-079",
+      "kind": "task",
+      "title": "没验：H3 的 multipart 形态图生图",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-080",
+      "kind": "task",
+      "title": "没验：H3 的 stream:true",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-081",
+      "kind": "task",
+      "title": "引用角标点击：Web 版新开标签页、APK 交给 WebViewClient → 系统浏览器",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-082",
+      "kind": "task",
+      "title": "Files API 在 APK 原生 multipart 上是否通：网页版走 fetch + FormData",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-083",
+      "kind": "task",
+      "title": "附件上传手感：选完附件即开始上传，占位灰块期间不可发送；100 页 PDF 可能几十秒 —— 要确认这个等待可接受。",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-084",
+      "kind": "task",
+      "title": "语音换 DeepSeek 后的实际听感：WS 首帧 1.0~1.3s",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-085",
+      "kind": "task",
+      "title": "跨账号恢复备份：file_id 属于上传它的账号，换账号后由 dsKeyTag 指纹判定失效并回退",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-086",
+      "kind": "task",
+      "title": "safety_check 的误拒率 → v3.0.18 该字段已整体移除",
+      "current": "",
+      "status": "done",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": [
+        {
+          "at": "2026-11-28",
+          "commit": "",
+          "summary": "旧看板已勾：safety_check 的误拒率 → v3.0.18 该字段已整体移除"
+        }
+      ]
+    },
+    {
+      "id": "todo-087",
+      "kind": "task",
+      "title": "官方 pro 走服务端：本轮只验了\"真 key 直连能出 server_tool_event\"，没在 App 里跑…",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-088",
+      "kind": "task",
+      "title": "非官方渠道附件 OCR：大 PDF 的等待",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-089",
+      "kind": "task",
+      "title": "正文 [n] 角标：点击跳转、与来源卡片编号是否一眼能对上、深色模式下的可读性。",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-090",
+      "kind": "task",
+      "title": "日期提示：真机上确认「联网开 → 消息末尾多一句 / 关 → 没有」，以及长会话里前缀缓存确实命中",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-091",
+      "kind": "task",
+      "title": "没验：merge 模式的 zip 导入、网页版回退路径、分享面板真的存到网盘/微信之后对方能否读完。",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.5 数据管理 v2（全量备份 / 恢复，已完成 —— v3.0.4）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-092",
+      "kind": "task",
+      "title": "已知副作用",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.5 数据管理 v2（全量备份 / 恢复，已完成 —— v3.0.4）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "todo-093",
+      "kind": "task",
+      "title": "二期",
+      "current": "",
+      "status": "parked",
+      "priority": "P3",
+      "acceptance": "",
+      "evidence": "",
+      "source": "旧看板 §2.5 数据管理 v2（全量备份 / 恢复，已完成 —— v3.0.4）",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.1",
+      "kind": "lesson",
+      "title": "TDZ 陷阱",
+      "current": "state / settings 是 app.js 里的 const，在此之前处于 TDZ，访问直接 ReferenceError（曾导致接口数据全丢）。初始化只写在 const state = {...}；其他模块只声明函数，运行时…",
+      "evidence": "把「立即执行」的初始化语句搬到 app.js 之前加载的模块里。",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.2",
+      "kind": "lesson",
+      "title": "OOM 修复",
+      "current": "大 base64 字段不能经过 JSON.stringify 全量克隆或 IDB structured clone，必须先剥离再序列化；判断条件要看全部大字段（dataUrl / referenceImages / thumbnail…",
+      "evidence": "settings 里带 base64（图片 dataUrl）做导出 / 导入。",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.2b",
+      "kind": "lesson",
+      "title": "大备份导出 OOM 根治（v87，c2370f2）",
+      "current": "APK 导出改分块流式写（头部 writeFile + 逐批 appendFile，每 30 条或 200 KB 刷盘 + yield + 进度 toast），峰值内存与总量无关。",
+      "evidence": "纯文本历史很大（108 MB 级）时点「导出全部数据」，直接卡退。",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.3",
+      "kind": "lesson",
+      "title": "手势冲突处理",
+      "current": "用状态追踪而非「猜」——_pinchActive / _panActive 结束后 300ms 内忽略 tap（位移 >10px 判定为拖动）；双击窗口 180ms 且 touchstart 里不能重置；是否已放大用 scale >1…",
+      "evidence": "图片预览里同时要双指放大、单指拖动、单击关闭、双击放大。",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.4",
+      "kind": "lesson",
+      "title": "模块化拆分原则",
+      "current": "逐个拆（拆一个 → APK 验证 → commit → 下一个）；从无依赖的底层开始；state 留在 app.js；APK 验证不能跳过。",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.5",
+      "kind": "lesson",
+      "title": ".git 事故铁律（2026-08-02 一天三次事故后定）",
+      "current": "1. 提交后立即 git push，本地对象丢失=历史全丢，未推送的提交都视为「随时可能消失」",
+      "evidence": "任何时候 —— 这一节不是经验，是纪律。",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.6",
+      "kind": "lesson",
+      "title": "gradle 构建可行性（「不可行」已被推翻）",
+      "current": "在 WorkBuddy 内直接跑 Set-Location <repo>\\android; .\\gradlew.bat assembleDebug --no-daemon 即可，不需要让用户切系统终端。已连续多次成功（30s~1m28…",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.7",
+      "kind": "lesson",
+      "title": "cache-bust 升号规则",
+      "current": "规则：模块级 cache-bust 只在该模块自身内容真的变了时升号（先 git diff 或哈希确认）。",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.8",
+      "kind": "lesson",
+      "title": "Capacitor 6 Directory 枚举值必须大写",
+      "current": "只认 'EXTERNAL_STORAGE' / 'DATA' / 'CACHE' / 'DOCUMENTS' / 'EXTERNAL'。小写（如 'Documents'）返回 INVALID_DIR。",
+      "evidence": "用 CapFilesystem.writeFile / readFile 指定目录时。",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.9",
+      "kind": "lesson",
+      "title": "流式渲染 LaTeX：四条经验（v116）",
+      "current": "1. 先提取公式再交给 marked，反过来不可逆（$x_1$ 会先变成 $x<em>1</em>$，源码再也还原不回来）",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.10",
+      "kind": "lesson",
+      "title": "向 DeepSeek 网页端取经",
+      "current": "它也用 KaTeX（strict:false）；关键手法是 throwOnError:true + try/catch 回退纯文本 —— 对比我们原先 throwOnError:false 会整段标红。聊天场景里「静默退回原文」比「大…",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.11",
+      "kind": "lesson",
+      "title": "渲染层要分层：数学指令 ≠ 文本样式指令（v117）",
+      "current": "KaTeX 是数学排版器，遇到 \\scalebox 不报错、只是把命令渲染成红字。分层处理 —— 数学层（定界符内交 KaTeX）与文本样式层（\\scalebox/\\textcolor/\\textbf/\\begin{center} 等…",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.12",
+      "kind": "lesson",
+      "title": "「尺子在说谎」的两次实证",
+      "current": "1. 测到红色先问断言本身对不对，再问被测对象（一次是把 class=\"katex\" 与 katex-html 都数进去；一次是 body.innerHTML.indexOf(...) 自指命中自己）",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.13",
+      "kind": "lesson",
+      "title": "正则不是解析器：一次方向性错误（v118）",
+      "current": "正则（有限自动机）原理上做不了任意深度嵌套匹配，那是上下文无关文法。正解是不当解析器，而是把非标准命令改写成目标引擎认识的等价形式：\\scalebox{N}{X} → \\htmlStyle{font-size:Nem}{X}、\\hl/…",
+      "evidence": "想用正则「抠」任意嵌套的命令（\\scalebox{\\colorbox{\\textcolor{...}}}）。",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.14",
+      "kind": "lesson",
+      "title": "「回退路径」是最容易长 bug 的地方（v120）",
+      "current": "：",
+      "evidence": "主路径稳、回退分支只有两行没人看。",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.15",
+      "kind": "lesson",
+      "title": "Capacitor fetch patch 的三条边界（v121）",
+      "current": "CapacitorHttp.enabled=true 时 window.fetch 被替换，但按方法分流：GET/HEAD/OPTIONS/TRACE 走 createProxyUrl() 本地代理（signal 有效，但相对地址会解…",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.16",
+      "kind": "lesson",
+      "title": "「等待超时」与「结束语义」是两件事（v122）",
+      "current": "：",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.17",
+      "kind": "lesson",
+      "title": "「类名存在」不等于「有样式」（v122 附带）",
+      "current": "写进 markup 的类名不算完，必须确认它在 CSS 里存在 —— 没有规则的类不报错、不消失，只会静默退化成「继承父级」，表现为「有点丑但能用」，最难归因。查法：grep -n \"^\\.类名{\" *.css，零命中就是这个坑。",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.18",
+      "kind": "lesson",
+      "title": "跨仓库比对文件，必须先归一化行尾",
+      "current": "git show <commit>:<path> 输出的是 LF blob，工作区是 CRLF（core.autocrlf=true 且无 .gitattributes）→ 逐行比对每行都算不同，差异量与真实改动毫无关系（曾报 329…",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.19",
+      "kind": "lesson",
+      "title": "「功能对、布局不对」只能靠截图发现（v123）",
+      "current": "：",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.20",
+      "kind": "lesson",
+      "title": "「主路径验收通过 ≠ 可交付」（v125 语音模块 7 个 bug 全在收尾路径）",
+      "current": "：",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.21",
+      "kind": "lesson",
+      "title": "Windows 上 chrome --headless --window-size 不等于视口",
+      "current": "截图工具的「尺寸参数」要验，加一行 innerWidth x innerHeight 断言成本 3 秒；真机截图视口是真的，只是慢。",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.22",
+      "kind": "lesson",
+      "title": "Capacitor 6.2.1 BridgeWebChromeClient.permissionListener …",
+      "current": "源码级缺陷（未运行时复现）：onPermissionRequest 与 onShowFileChooser 共用同一个 permissionListener 字段。通话中发图 → 字段被覆盖 → WebView 侧 Permissio…",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.23",
+      "kind": "lesson",
+      "title": "本仓库改文本文件必须复核 BOM 与行尾",
+      "current": "背景：core.autocrlf=true，工作区 CRLF；AndroidManifest.xml 有 UTF-8 BOM，同目录 .java 无 BOM。",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.24",
+      "kind": "lesson",
+      "title": "「并发下载」和「一个有状态的消费者」不能直接对接（v130）",
+      "current": "：",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.25",
+      "kind": "lesson",
+      "title": "「尺子在说谎」第三、四例：断言的两侧都可能是假尺（v133）",
+      "current": "1. 判「通过」的条件要窄，判「失败」的证据要宽 —— waitFor 判「返回值 truthy」，而 ev() 报错返回 'EXC ...' 字符串同样 truthy，于是异常被当成「条件满足」；判断类断言一律 === true /…",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.26",
+      "kind": "lesson",
+      "title": "「A 开关一开，B 功能就没了」多半不是耦合，是同一件事写了 N 遍（v3.0.11）",
+      "current": "：",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.27",
+      "kind": "lesson",
+      "title": "「开了 X 对话就报错」＝ 增强层被当成了前置条件（v3.0.12）",
+      "current": "：",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.28",
+      "kind": "lesson",
+      "title": "「地址自带路径」会被 new URL() 吃掉（v3.0.21，opencode Go 404）",
+      "current": "症状：接口管理里填 https://opencode.ai/inference/go/openai（opencode Go 的地址），点「测试连接」报",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "lesson-4.29",
+      "kind": "lesson",
+      "title": "「AI 起的名字少一截」不是模型短，是 16 字硬切且不带省略号（v3.0.22）",
+      "current": "症状：AI 自动起的会话名偶尔显示不全，自己长按手填就没问题；服务端标题（delta.title）与客户端命名两条路都中过。",
+      "evidence": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "rule-3.2-1",
+      "kind": "rule",
+      "title": "JS 必须过 node --check",
+      "current": "提交前所有改过的 .js 跑一遍 node --check。",
+      "why": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "rule-3.2-2",
+      "kind": "rule",
+      "title": "APK 改动必须登记",
+      "current": "Capacitor 专属改动写进 www/APK_ONLY_PATCHES.md，否则下次同步会被覆盖。",
+      "why": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "rule-3.2-3",
+      "kind": "rule",
+      "title": "UI 只用 CSS 变量",
+      "current": "新 UI 元素用 --bg2/--border/--text 等变量，别写死颜色。",
+      "why": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "rule-3.2-4",
+      "kind": "rule",
+      "title": "振感默认开启",
+      "current": "新增交互默认带振感，关闭要显式。",
+      "why": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "rule-3.2-5",
+      "kind": "rule",
+      "title": "大数据不用 localStorage",
+      "current": "大对象走 IndexedDB / Filesystem（localStorage 只放设置镜像）。",
+      "why": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "rule-3.2-6",
+      "kind": "rule",
+      "title": "cache-bust 只升改过的",
+      "current": "禁止「顺手统一升全部」——v113 就是这么踩爆的（见 §4.7）。",
+      "why": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "rule-3.2-7",
+      "kind": "rule",
+      "title": "不许在 app.js 之前访问 state",
+      "current": "providers.js 等前置模块只声明函数，立即执行会 TDZ 报错（曾致接口数据全丢）。",
+      "why": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "rule-3.2-8",
+      "kind": "rule",
+      "title": "语音不是另一个应用",
+      "current": "文本侧公共位置（落库/上下文/注入/渲染）默认同步接通话路径，不接要写理由。",
+      "why": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "rule-3.2-9",
+      "kind": "rule",
+      "title": "流式增量只有一个入口",
+      "current": "只许 applyStreamDelta；新传输路径只解析字节，不许自己 msg.content +=（v3.0.8 漏振感即此）。",
+      "why": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "rule-3.2-10",
+      "kind": "rule",
+      "title": "可选增强不能变前置",
+      "current": "增强失败必须降级回主路径；能力判断只认证据，且只落在通道上不落在模型上。",
+      "why": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "v3.0.23",
+      "kind": "release",
+      "title": "v3.0.23",
+      "current": "半截标题不再入库（预算 64→512 / 拒收 finish_reason=length / 超时 10s→15s）（已合 main、两个包都装机）",
+      "commit": "8bd8aed",
+      "verified": "待验",
+      "installedAt": "2026-11-28",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "v3.0.22",
+      "kind": "release",
+      "title": "v3.0.22",
+      "current": "会话标题不再被 16 字硬切（上限 20 / 按标点收口 / 切了必带省略号）（仅 maintenance，已装机）",
+      "commit": "0395f1b",
+      "verified": "待验",
+      "installedAt": "2026-11-28",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "v3.0.21",
+      "kind": "release",
+      "title": "v3.0.21",
+      "current": "接口地址带路径前缀时不再被吃掉（修 opencode Go 报 404）（仅 maintenance，已装机）",
+      "commit": "a76bbed",
+      "verified": "待验",
+      "installedAt": "2026-11-28",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "v3.0.20",
+      "kind": "release",
+      "title": "v3.0.20",
+      "current": "开箱即用 —— 删联网长说明 + 语音接口默认 DeepSeek（复用密钥）（仅 maintenance，已装机）",
+      "commit": "c254e76",
+      "verified": "待验",
+      "installedAt": "2026-11-18",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "v3.0.19",
+      "kind": "release",
+      "title": "v3.0.19",
+      "current": "日期提示改挂「本轮用户消息末尾」+ 删除官方 latest_reminder（仅 maintenance）",
+      "commit": "f67f9dc",
+      "verified": "待验",
+      "installedAt": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "v3.0.18",
+      "kind": "release",
+      "title": "v3.0.18",
+      "current": "官方渠道按地址全量放行 + 删 safety_check + 非官方渠道补齐（[n] 角标 / 官方 OCR 转文本）（仅 maintenance）",
+      "commit": "773da1f",
+      "verified": "待验",
+      "installedAt": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "v3.0.17",
+      "kind": "release",
+      "title": "v3.0.17",
+      "current": "接入 DeepSeek 全家桶 API（服务端联网 + 引用 + 文件输入 + 标题）+ 语音 DeepSeek 预设（仅 maintenance）",
+      "commit": "8f88b2e",
+      "verified": "待验",
+      "installedAt": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "v3.0.16",
+      "kind": "release",
+      "title": "v3.0.16",
+      "current": "生图新增 minimax_h3 格式族（MiniMax H3-Image 4K / JSON 多图编辑）+ 修四处旧账（仅 maintenance）",
+      "commit": "a721001",
+      "verified": "待验",
+      "installedAt": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "v3.0.7",
+      "kind": "release",
+      "title": "v3.0.7",
+      "current": "会话标题自动命名（首条消息 → 截断占位 → 模型短标题覆盖）（maintenance）",
+      "commit": "e495f2a",
+      "verified": "待验",
+      "installedAt": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "v3.0.7b",
+      "kind": "release",
+      "title": "v3.0.7b",
+      "current": "语音通话首条消息同样自动命名 + titleAutoEligible 守卫（maintenance）",
+      "commit": "7c7820b",
+      "verified": "待验",
+      "installedAt": "",
+      "links": [],
+      "revisions": []
+    },
+    {
+      "id": "doc-001",
+      "kind": "doc",
+      "title": "旧任务看板（冻结，只读）",
+      "current": "已迁移到程序化看板；仅作历史存档",
+      "links": [
+        {
+          "path": "C:\\Users\\86176\\.workbuddy\\vault\\明里的书架\\chat-lite档案\\chat-lite-任务看板.md",
+          "zone": "vault"
+        }
+      ],
+      "revisions": []
+    },
+    {
+      "id": "doc-002",
+      "kind": "doc",
+      "title": "看板体检报告（2026-11-28）",
+      "current": "28 项审计：冲突/过期/规则缺陷",
+      "links": [
+        {
+          "path": "D:\\Computer tools\\DSH分工作区\\chat-lite计划\\看板体检-2026-11-28.html",
+          "zone": "workspace"
+        }
+      ],
+      "revisions": []
+    },
+    {
+      "id": "doc-003",
+      "kind": "doc",
+      "title": "旧看板归档",
+      "current": "v6.x 之前的历史记录",
+      "links": [
+        {
+          "path": "C:\\Users\\86176\\.workbuddy\\vault\\明里的书架\\chat-lite档案\\chat-lite-任务看板-归档.md",
+          "zone": "vault"
+        }
+      ],
+      "revisions": []
+    }
+  ],
+  "hash": "81c495b34f19c7406ea9eeffea5998710bc61fb3ad99235267337a4c5438f72d"
+}
