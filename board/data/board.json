@@ -1,8 +1,8 @@
 {
   "schema": 2,
-  "version": 47,
-  "updatedAt": "2026-11-28T15:30:40Z",
-  "hash": "17cde34f34d39325c1da94294ab66332f222c0b4da7e2a10716725e712eefa43",
+  "version": 49,
+  "updatedAt": "2026-11-28T15:33:22Z",
+  "hash": "6e163e346630a6308ec81d5a1add46451b9482aa44ef6241706f9e9a0331d06b",
   "instance": "e90c362a6e56",
   "facts": {
     "product": {
@@ -12,9 +12,9 @@
     },
     "branches": {
       "main": "8bd8aed",
-      "maintenance": "c96566a",
+      "maintenance": "31d585b",
       "even": false,
-      "aheadBehind": "4/0"
+      "aheadBehind": "5/0"
     },
     "modules": [
       {
@@ -138,7 +138,7 @@
         "lines": 6413
       }
     ],
-    "syncedAt": "2026-11-28T15:30:40Z",
+    "syncedAt": "2026-11-28T15:33:22Z",
     "device": null,
     "installed": {
       "summary": "",
@@ -177,7 +177,7 @@
       "id": "todo-900",
       "kind": "task",
       "title": "看板程序化改造（board CLI + HTML）",
-      "current": "已落 maintenance 36461e4；board.html 已生成到书架",
+      "current": "v4 已落 maintenance 31d585b（远端已同步）；doctor 0 issues",
       "status": "doing",
       "priority": "P0",
       "acceptance": "show ≤40 行可读；log 一条命令记完；board.html 折叠两行",
@@ -197,6 +197,13 @@
           "summary": "board 程序落地（CLI + 数据 + 生成器），已推 maintenance",
           "by": "agent",
           "kind": "log"
+        },
+        {
+          "at": "2026-11-28T15:33:21Z",
+          "kind": "log",
+          "summary": "v4：实例绑定 / 锁 fail-closed / facts 全量核验 / gates 不可清空",
+          "commit": "31d585b235645a8949c8773234d2bb09b14aafa0",
+          "by": "agent"
         }
       ]
     },
@@ -2339,6 +2346,12 @@
       "at": "2026-11-28T15:30:40Z",
       "action": "repair",
       "detail": "接受手工改动（hash 605dd99d → 重建；facts 重新派生）"
+    },
+    {
+      "at": "2026-11-28T15:33:22Z",
+      "action": "facts",
+      "detail": "sync"
     }
-  ]
+  ],
+  "__traceHack": 1
 }
