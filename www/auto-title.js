@@ -36,7 +36,14 @@
 //   settings / state / save / renderSidebar
 
 // 模型那一次请求的超时。故意比聊天短：标题迟到就没有价值了。
-var AT_MODEL_TIMEOUT_MS = 10000;
+//   v3.0.23：10s → 15s。推理模型（glm-5.3 / kimi-k2.7 这类）实测 3~6s 才吐第一个字，10s 常刚好卡住，
+//   结果是白烧一次请求还拿不到名字。标题不进用户等待路径，晚 5s 无害。
+var AT_MODEL_TIMEOUT_MS = 15000;
+// 标题请求的 output 预算。**不是标题长度**：标题本身只要 ~10 token，多出来的是留给
+//   「网关不认 `thinking:{type:'disabled'}`」的那批模型 —— 它们会先把预算全用在 reasoning 上。
+//   实测 kkaiapi（2026-11-28）：kimi-k2.7-code 给 64 → finish=length、content 空；给 256 → reasoning 241 +
+//   正文 11 = 252，**刚好贴着上限**，下一次就直接被切；给 512 → 稳定 finish=stop。
+var AT_MODEL_MAX_TOKENS = 512;
 // 标题字数上限（按 Unicode 码点算，一个汉字 = 1）。
 //   v3.0.22：16 → 20。16 字对中英混排太紧（真机上「Bash与PowerShell差…」就是被切在第 16 个字上），
 //   20 字在 325px 侧栏里仍是一行（20×14px + 24px 内边距 ≈ 304px）。
@@ -207,10 +214,13 @@ async function atAskModel(conv) {
     messages: ctx,
     model: conv.model,
     stream: false,
-    max_tokens: 64,
+    max_tokens: AT_MODEL_MAX_TOKENS,
     temperature: 0.3,
     // ★ 必须显式关思考：推理模型的 token 配额会先被 reasoning_content 吃光，
-    //   max_tokens=64 时 content 直接是空串，标题永远生成不出来。
+    //   content 直接是空串，标题永远生成不出来。
+    //   **但这是个「尽力而为」的开关**：OpenAI 兼容层不认 `thinking` 时它被静默忽略
+    //   （kkaiapi 上的 glm-5.3 就是这样，reasoning 622 字照样跑），所以真正的保险是上面的大预算
+    //   + 下面按 finish_reason 拒收半截结果。
     //   注意"沉浸"只沉浸内容，**不沉浸采样参数** —— 这是有意的。
     thinkingEnabled: false
   };
@@ -245,6 +255,16 @@ async function atAskModel(conv) {
     if (!data) return '';
     var choice = (data.choices && data.choices[0]) || null;
     var content = choice && choice.message ? (choice.message.content || '') : '';
+    // ★ v3.0.23：**不收半截标题**。
+    //   真机上出现过侧栏写着「only a」—— 模型开了头就被 max_tokens 掐断，而我们原样写进了库。
+    //   半截名字比占位标题更糟：占位至少是用户自己那句话的开头，还看得懂。
+    //   判据两条：finish_reason='length'，或 usage 说明 token 顶到了预算（有些网关不回 finish_reason）。
+    var finish = choice && choice.finish_reason;
+    if (finish === 'length') return '';
+    var usage = data.usage || {};
+    // 只在「网关没给 finish_reason」时才拿 usage 当证据：有些网关会越过 max_tokens 继续吐
+    // （kkaiapi 的 glm-5.3 给 64 的预算实际跑了 184 token 还正常收尾），那种不能算半截。
+    if (!finish && typeof usage.completion_tokens === 'number' && usage.completion_tokens >= AT_MODEL_MAX_TOKENS) return '';
     return atSanitizeModelTitle(content);
   } catch (e) {
     return '';

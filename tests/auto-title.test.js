@@ -259,7 +259,9 @@ console.log('\n[主流程]');
   var body = calls[0] && calls[0].body;
   ok('thinking 显式关闭（否则推理模型 content 是空串）', body && body.thinking && body.thinking.type === 'disabled', JSON.stringify(body && body.thinking));
   ok('不带 thinkingEnabled 字段', body && body.thinkingEnabled === undefined);
-  ok('max_tokens 很小且存在', body && typeof body.max_tokens === 'number' && body.max_tokens <= 128);
+  // v3.0.23：64 → 256。网关不认 thinking:{type:'disabled'} 时，推理会先把 output 预算吃掉，
+  //   64 只够吐半句（真机侧栏出现过「only a」）。
+  ok('max_tokens 留足预算（≥512，要给 reasoning 让路）', body && typeof body.max_tokens === 'number' && body.max_tokens >= 512, String(body && body.max_tokens));
   ok('stream=false', body && body.stream === false);
 
   // 5) 已命名过 → 不再发
@@ -408,6 +410,39 @@ console.log('\n[主流程]');
   sandbox.autoTitleAfterReply(c15, reply('在的'));
   await wait(30);
   ok('没有接口 → 占位兜底，不抛异常', c15.title === '在吗' && calls.length === 0, c15.title);
+
+  // 18) **半截标题一律不收**（v3.0.23）：finish_reason=length / token 顶到预算 → 保留占位
+  reset();
+  var c16 = makeConv([{ role: 'user', content: '帮我写个脚本' }, { role: 'assistant', content: '好的，先看需求。' }]);
+  sandbox.state.conversations = [c16];
+  sandbox.autoTitlePlaceholder(c16);
+  var keep16 = c16.title;
+  responses.push({ body: { choices: [{ message: { content: 'only a' }, finish_reason: 'length' }] } });
+  sandbox.autoTitleAfterReply(c16, reply('好的，先看需求。'));
+  await wait(40);
+  ok('finish_reason=length → 不写半截标题', c16.title === keep16, c16.title);
+  ok('finish_reason=length → 不落 done（后面还有机会）', !c16.titleAuto.done, JSON.stringify(c16.titleAuto));
+
+  reset();
+  var c17 = makeConv([{ role: 'user', content: '帮我写个脚本' }, { role: 'assistant', content: '好的。' }]);
+  sandbox.state.conversations = [c17];
+  sandbox.autoTitlePlaceholder(c17);
+  var keep17 = c17.title;
+  // 有的网关不回 finish_reason，只给 usage —— 一样判为顶到预算
+  responses.push({ body: { choices: [{ message: { content: 'only a' } }], usage: { completion_tokens: sandbox.AT_MODEL_MAX_TOKENS, total_tokens: 999 } } });
+  sandbox.autoTitleAfterReply(c17, reply('好的。'));
+  await wait(40);
+  ok('completion_tokens 顶到预算 → 同样不收', c17.title === keep17, c17.title);
+
+  reset();
+  var c18 = makeConv([{ role: 'user', content: '帮我写个脚本' }, { role: 'assistant', content: '好的。' }]);
+  sandbox.state.conversations = [c18];
+  sandbox.autoTitlePlaceholder(c18);
+  // 正常的长标题：finish_reason=stop + 用量远小于预算 → 照常写回（且被 20 字上限收口）
+  responses.push({ body: { choices: [{ message: { content: 'Bash与PowerShell差异对比与取舍' }, finish_reason: 'stop' }], usage: { completion_tokens: 18 } } });
+  sandbox.autoTitleAfterReply(c18, reply('好的。'));
+  await wait(40);
+  ok('正常结束 → 写回并按上限收口', c18.title === 'Bash与PowerShell差异对比与…', c18.title);
 
   // ---------- 汇总 ----------
   console.log('\n' + passes + ' passed, ' + failures + ' failed');
