@@ -180,9 +180,15 @@ console.log('\n[默认值与迁移]');
 console.log('\n[截断式]');
 (function() {
   var t = sandbox.atTruncate('  帮我写一个\n\n**Python 脚本**，用来批量重命名文件，谢谢  ');
-  ok('折叠换行与 markdown 记号', t === '帮我写一个 Python 脚本，…', JSON.stringify(t));
+  // v3.0.22：收口时把断点上的逗号吃掉，不做「，…」这种悬空标点
+  ok('折叠换行与 markdown 记号', t === '帮我写一个 Python 脚本…', JSON.stringify(t));
   var long = sandbox.atTruncate('这是一段非常非常长的第一句话用来测试标题截断的逻辑是否正确');
-  ok('超长截断到 16 字 + 省略号', Array.from(long).length === 17 && long.slice(-1) === '…', long);
+  ok('超长截断到 20 字 + 省略号', Array.from(long).length === 21 && long.slice(-1) === '…', long);
+  // v3.0.22：真机上出现过的半截标题（16 字硬切，看不出是被截的）
+  var mix = sandbox.atTruncate('Bash与PowerShell差异对比与取舍');
+  ok('中英混排超长也要带省略号（不再留下 "Bash与PowerShell异"）', mix.slice(-1) === '…' && Array.from(mix).length <= 21, mix);
+  var atSpace = sandbox.atTruncate('Bash 与 PowerShell 差异对比与取舍');
+  ok('优先在空格处收口', atSpace === 'Bash 与 PowerShell…', JSON.stringify(atSpace));
   var code = sandbox.atTruncate('```js\nconsole.log(1)\n```\n解释这段代码');
   ok('代码块被丢弃', code === '解释这段代码', JSON.stringify(code));
 })();
@@ -208,7 +214,12 @@ console.log('\n[模型输出清洗]');
   ok('带引号 → 去引号', f('"贪吃蛇游戏"') === '贪吃蛇游戏', f('"贪吃蛇游戏"'));
   ok('多行只取第一行', f('会话标题：写诗\n理由：因为用户要求') === '写诗', f('会话标题：写诗\n理由：因为用户要求'));
   ok('空 → 空串', f('   ') === '' && f(null) === '');
-  ok('超长掐到 16 字', Array.from(f('一二三四五六七八九十一二三四五六七八')).length === 16);
+  ok('20 字以内原样保留', f('一二三四五六七八九十一二三四五六七八') === '一二三四五六七八九十一二三四五六七八', f('一二三四五六七八九十一二三四五六七八'));
+  var cut = f('一二三四五六七八九十一二三四五六七八九十一');   // 21 字
+  ok('超长掐到 20 字 + 省略号', Array.from(cut).length === 21 && cut.slice(-1) === '…', cut);
+  var twice = f('一二三四五六七八九十一二三四五六七八九十一…');
+  ok('已有省略号时不叠成「……」', twice.slice(-2) !== '……', twice);
+  ok('6 字以内不动', f('贪吃蛇游戏') === '贪吃蛇游戏');
 })();
 
 // ---------- 主流程 ----------

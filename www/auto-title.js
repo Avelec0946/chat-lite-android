@@ -37,8 +37,13 @@
 
 // 模型那一次请求的超时。故意比聊天短：标题迟到就没有价值了。
 var AT_MODEL_TIMEOUT_MS = 10000;
-// 标题字数上限（按 Unicode 码点算，一个汉字 = 1）
-var AT_TITLE_MAX = 16;
+// 标题字数上限（按 Unicode 码点算，一个汉字 = 1）。
+//   v3.0.22：16 → 20。16 字对中英混排太紧（真机上「Bash与PowerShell差…」就是被切在第 16 个字上），
+//   20 字在 325px 侧栏里仍是一行（20×14px + 24px 内边距 ≈ 304px）。
+//   **切了就一定带省略号**（见 atCut）—— 半截字比长一点更糟：用户分辨不出是模型起短了还是被截了。
+var AT_TITLE_MAX = 20;
+// 最愿意在哪里断开：空白 / 中英文标点 / 破折号 · 斜杠。找不到就在上限处硬切。
+var AT_CUT_AT = /[\s，。、；：！？,.;:!?·—\-–\/）\]】」』〉》]/;
 // 标题请求里每条消息的正文上限。标题只看开头，800 字够用；
 //   也给"首条就甩上来一整篇长文/一堆附件"兜个底（附件本身另有降载，见 atDigestForTitle）。
 var AT_DIGEST_MAX = 800;
@@ -89,7 +94,24 @@ function atFirstUserText(conv) {
   return firstText;
 }
 
-// 截断式：去掉代码块 / markdown 记号 / 链接语法，折叠空白，掐 16 字。
+// 截断收口：先在上限内往回找一个自然断点（最多回退 6 个字），再剥掉尾部标点，最后补省略号。
+//   **只要发生过截断就必须带 …** —— v3.0.21 及以前是 chars.slice(0,16).join('') 直接切，
+//   于是「Bash与PowerShell差异对比」变成「Bash与PowerShell异」，看着像模型少打了一个字。
+function atCut(s, max) {
+  var chars = atChars(s);
+  if (chars.length <= max) return String(s || '');
+  var head = chars.slice(0, max);
+  // 末尾若本来就是省略号，先摘掉，避免拼成「……」。
+  if (head.length && head[head.length - 1] === '…') head.pop();
+  for (var i = head.length - 1; i >= Math.max(0, head.length - 7); i--) {
+    if (AT_CUT_AT.test(head[i])) { head = head.slice(0, i); break; }
+  }
+  var out = head.join('').replace(/[\s，。、；：！？,.;:!?·—\-–\/）\]】」』〉》]+$/, '');
+  if (!out) out = chars.slice(0, max).join('');   // 断点在最前面时别切出空标题
+  return out + '…';
+}
+
+// 截断式：去掉代码块 / markdown 记号 / 链接语法，折叠空白，掐 AT_TITLE_MAX 字。
 function atTruncate(text) {
   var t = String(text || '')
     .replace(/```[\s\S]*?```/g, ' ')
@@ -98,12 +120,10 @@ function atTruncate(text) {
     .replace(/[#*_>~|]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-  var chars = atChars(t);
-  if (chars.length > AT_TITLE_MAX) return chars.slice(0, AT_TITLE_MAX).join('') + '…';
-  return t;
+  return atCut(t, AT_TITLE_MAX);
 }
 
-// 模型输出清洗：只取第一行、剥「标题：」前缀、剥引号书名号、去句末标点、掐 16 字。
+// 模型输出清洗：只取第一行、剥「标题：」前缀、剥引号书名号、去句末标点、掐 20 字（切了带省略号）。
 //   模型不听话时（爱输出「标题：《xxx》。以下是理由…」）全靠这里兜住。
 function atSanitizeModelTitle(raw) {
   var s = String(raw || '').trim();
@@ -121,9 +141,7 @@ function atSanitizeModelTitle(raw) {
     if (s === before) break;
   }
   s = s.replace(/\s+/g, ' ').trim();
-  var chars = atChars(s);
-  if (chars.length > AT_TITLE_MAX) s = chars.slice(0, AT_TITLE_MAX).join('');
-  return s;
+  return atCut(s, AT_TITLE_MAX);
 }
 
 // 写回标题。三处都要检查，缺一个就会覆盖用户手改 / 给已删除的会话改名。
@@ -181,7 +199,7 @@ async function atAskModel(conv) {
   ctx = ctx.slice();
   ctx.push({
     role: 'user',
-    content: '以上是这次对话的开头。请只输出一个不超过 12 个字的标题，概括这段对话在做什么。' +
+    content: '以上是这次对话的开头。请只输出一个不超过 16 个字的标题，概括这段对话在做什么。' +
       '不要引号、不要书名号、不要句号、不要「标题：」这类前缀、不要解释、不要换行。'
   });
 
