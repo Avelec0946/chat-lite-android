@@ -482,7 +482,7 @@ function factsStale(d) {
   // 只有"看板自己之外"的代码变了才算过期：否则每次写档都会把 facts 变成假的过期
   const codeMoved = (from, to) => {
     if (!from || !to || from === to) return false;
-    if (!git(['cat-file', '-e', from + '^{commit}'])) return true;
+    if (git(['cat-file', '-e', from + '^{commit}']) === null) return true;   // cat-file -e 成功时没有输出
     const n = git(['rev-list', '--count', from + '..' + to, '--', '.', ':(exclude)board']);
     return n === null ? true : Number(n) > 0;
   };

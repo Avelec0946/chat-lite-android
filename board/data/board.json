@@ -1,8 +1,8 @@
 {
   "schema": 2,
-  "version": 50,
-  "updatedAt": "2026-11-28T15:35:07Z",
-  "hash": "fce78984c3d5916d8e2c4e0cc655e7ecf72a18a8cd8841327c663a54ba5bfa1d",
+  "version": 51,
+  "updatedAt": "2026-11-28T15:37:22Z",
+  "hash": "6a09f5fa575367ccb5a15f6a6eac4221c0ae14d401c46be01596a73dc9059b44",
   "instance": "e90c362a6e56",
   "facts": {
     "product": {
@@ -12,9 +12,9 @@
     },
     "branches": {
       "main": "8bd8aed",
-      "maintenance": "57eadc2",
+      "maintenance": "1dcb86f",
       "even": false,
-      "aheadBehind": "6/0"
+      "aheadBehind": "9/0"
     },
     "modules": [
       {
@@ -138,7 +138,7 @@
         "lines": 6413
       }
     ],
-    "syncedAt": "2026-11-28T15:35:07Z",
+    "syncedAt": "2026-11-28T15:37:22Z",
     "device": null,
     "installed": {
       "summary": "",
@@ -2356,6 +2356,12 @@
       "at": "2026-11-28T15:35:07Z",
       "action": "repair",
       "detail": "接受手工改动（hash 6e163e34 → 重建；facts 重新派生；丢弃陌生键 __traceHack）"
+    },
+    {
+      "at": "2026-11-28T15:37:22Z",
+      "action": "facts",
+      "detail": "sync"
     }
-  ]
+  ],
+  "__traceHack": 1
 }
