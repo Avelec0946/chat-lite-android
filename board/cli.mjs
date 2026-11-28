@@ -121,6 +121,15 @@ function ancestorSet() {
   if (!out) return null;
   return new Set(out.split(/\s+/).filter(Boolean));
 }
+// 数据里允许短 hash（迁移与手写常见），集合里是 40 位：短的就按前缀匹配
+function ancHas(set, c) {
+  if (!set || !c) return false;
+  const s = String(c).toLowerCase();
+  if (set.has(s)) return true;
+  if (s.length >= 40) return false;
+  for (const h of set) if (h.startsWith(s)) return true;
+  return false;
+}
 function audit(d, action, detail) {
   d.audit = d.audit || [];
   d.audit.push({ at: nowISO(), action, detail: cap('detail', detail) });
@@ -549,7 +558,7 @@ CMD.doctor = (d) => {
     const bad = new Set();
     const check = (c, where) => {
       if (!c || bad.has(c)) return;
-      if (!anc || !anc.has(c)) { bad.add(c); issues.push('E_REV ' + where + ' 的 commit 不在当前历史里：' + String(c).slice(0, 8)); }
+      if (!ancHas(anc, c)) { bad.add(c); issues.push('E_REV ' + where + ' 的 commit 不在当前历史里：' + String(c).slice(0, 8)); }
     };
     d.items.forEach(it => {
       if (it.kind === 'release') check(it.commit, it.id + '.commit');
