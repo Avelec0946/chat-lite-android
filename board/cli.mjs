@@ -20,7 +20,13 @@ const OUT_HTML = process.env.BOARD_HTML ? path.resolve(process.env.BOARD_HTML) :
 const ALLOW_FOREIGN = process.env.BOARD_ALLOW_FOREIGN === '1';   // 只给副本/预览用
 const LOCK = DATA + '.lock';
 
-const INSTANCE = crypto.createHash('sha256').update(String(REPO) + '|' + DATA).digest('hex').slice(0, 12);
+// 实例指纹：对"真实路径 + 小写"取哈希，避免 c:/C:、短名、尾部斜杠、批处理调用造成的假不一致
+function normPath(p) {
+  let s = p;
+  try { s = fs.realpathSync.native(p); } catch (e) { s = path.resolve(p); }
+  return String(s).replace(/^\\\\\?\\/, '').toLowerCase();
+}
+const INSTANCE = crypto.createHash('sha256').update(normPath(REPO) + '|' + normPath(DATA)).digest('hex').slice(0, 12);
 const nowISO = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const short = c => String(c || '').slice(0, 8);
 function die(code, msg, next) {
