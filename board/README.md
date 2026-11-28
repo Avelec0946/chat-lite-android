@@ -1,39 +1,45 @@
-# board —— 任务看板的程序本体
+# board —— 任务看板程序本体（v2）
 
-看板不再是自由文本，而是一个**只往结构化条目里写**的小程序：
+看板不是文档，是一个只往结构化条目里写的小程序。
 
-- 状态（facts）由程序从 git / `www/index.html` / `android/app/build.gradle` / adb 读，AI 手写的会被 `facts sync` 覆盖。
-- 条目（items）只有四类：`task` / `rule` / `lesson` / `release`，另有 `doc` 用于登记长文链接。
-- 每次变更 = 条目下追加一条 revision，**必须带 commit hash**。
-- 生成的 `chat-lite-看板.html` 写到书架目录，给人和手机看；仓库里不放进生成物。
+- **facts**（产品版本 / 两分支 / 平齐 / 装机 / 模块 ?v=）由程序从 git、`android/app/build.gradle`、`www/index.html`、adb 派生；**import 不能改 facts**。
+- **条目**只有五类：`task` / `rule` / `lesson` / `release` / `doc`。
+- **每次写都留痕**：`log / state / set / add / drop / merge / import` 全部落一条 revision（状态变化也看得见）。
+- **只有一条写入口**：所有写操作走 `withLock → load → verify → mutate → 版本+1 → 原子写`；并发写串行化，不会静默丢写。
+- **数据带版本与 hash**：`version` 每写 +1；`hash` 覆盖 schema/version/facts/gates/items/audit。hash 缺失或被改 → `E_TAMPERED`。
 
 ## 用法
 
 ```bash
-node board/cli.mjs show                      # 当前状态（≤40 行，AI 每次开工第一步）
-node board/cli.mjs show --limit 12 --no-mark
-
+node board/cli.mjs show [--limit 8] [--no-mark]        # 开工第一步（默认 ≤25 行）
 node board/cli.mjs log --commit HEAD --item todo-900 -m "一句话 ≤80 字"
-node board/cli.mjs item add --kind task --title "..." --priority P1 --acceptance "怎么算做完"
-node board/cli.mjs item state todo-900 doing
-node board/cli.mjs item set todo-900 --current "现在的状态 ≤120 字"
-node board/cli.mjs item list --kind task
-
-node board/cli.mjs facts sync [--device]     # 刷新事实（--device 才会连手机读装机时间）
-node board/cli.mjs doc add --title "设计稿" --links "D:/.../x.md"
-node board/cli.mjs render                    # 重新生成 board.html
-node board/cli.mjs doctor                    # 体检：上限 / 链接 / 事实过期 / 完整性
+node board/cli.mjs item add --kind task --title "..." --acceptance "怎么算做完"
+node board/cli.mjs item state todo-900 doing [--commit <hash>]
+node board/cli.mjs item set todo-900 --current "现在的状态"
+node board/cli.mjs item drop todo-900 --reason "不做了，因为…"
+node board/cli.mjs item merge todo-901 todo-900
+node board/cli.mjs facts sync [--device] [--allow-missing-device]
+node board/cli.mjs doc add --title "设计稿" --links "D:/…/x.md"
+node board/cli.mjs render | doctor | migrate
+node board/cli.mjs export --out f.json | import --in f.json [--replace] [--force]
+node board/cli.mjs repair --accept
 ```
 
-## 硬规则（违反即失败，不是建议）
+## 硬规则（违反即失败）
 
-| 规则 | 返回 |
-|---|---|
-| 字段超上限 | `E_CAP field=current max=120 got=137` |
-| 写变更不带 commit / commit 不存在 | `E_COMMIT_REQUIRED` / `E_BAD_COMMIT` |
-| 路径不在三区 | `E_PATH_DENIED path=... allowed=[repo, vault, workspace]` |
-| 激活待办却没有验收判据 | `E_ACCEPTANCE` |
-| 绕过 CLI 手改 board.json | `E_TAMPERED`（要 `repair --accept` 才继续） |
+| 情况 | 返回 | 说明 |
+|---|---|---|
+| 字段超上限（按 grapheme 计数） | `E_CAP` | title 60 / current 120 / why 160 / acceptance 120 / evidence 220 / summary 80 / id 40 / source 80 |
+| 字段里带换行 | `E_MULTILINE` | 一行说完；长文另起文档，条目收 `links` |
+| 写变更不带 commit / 不是 commit / 不是当前分支祖先 | `E_COMMIT_REQUIRED` `E_BAD_COMMIT` `E_NOT_ANCESTOR` | 记录只认已合入的历史 |
+| 路径不在三区 / 文件不存在 | `E_PATH_DENIED` `E_NOT_FOUND` | 相对路径按仓库根解析；`--allow-missing` 才收尚不存在的 |
+| 重复 id | `E_DUP` | add 与 import 都查 |
+| 激活待办没有验收 / done 没有证据 | `E_ACCEPTANCE` `E_EVIDENCE` | 不允许自己给自己发奖状 |
+| 状态值不在枚举 | `E_STATUS` | 按 kind 分别枚举 |
+| 未知参数 | `E_USAGE` | 拼错的 `--flag` 不会被静默忽略 |
+| 并发拿不到锁 | `E_LOCK` | 5s 超时，绝不覆盖 |
+| 快照过期 | `E_STALE_SNAPSHOT` | export 记录了版本；期间别人写过就拒绝 |
+| 绕过 CLI 改 JSON | `E_TAMPERED` | 要 `repair --accept`，且会记一条 audit |
 
 ## 三区（唯一允许放材料的地方）
 
@@ -43,16 +49,14 @@ node board/cli.mjs doctor                    # 体检：上限 / 链接 / 事实
 | vault | `C:/Users/86176/.workbuddy/vault/明里的书架/chat-lite档案` | 文档、生成的 board.html、长文 |
 | workspace | `D:/Computer tools/DSH分工作区/chat-lite计划` | 脚手架：脚本、探针、一次性迁移 |
 
-## 字段上限
-
-`title 60` · `current 120` · `why 160` · `acceptance 120` · `evidence 200` · `revision.summary 80`
-
-写不下就另起文档，条目里收一条 `links`——**看板不存长文**。
+export/import 也受三区约束；生成物只写 vault。
 
 ## 后门（给用户留的）
 
 ```bash
-node board/cli.mjs export --out /tmp/board.json    # 导出手改
-node board/cli.mjs import --in /tmp/board.json     # 灌回（只做结构校验，重算 hash）
-node board/cli.mjs repair --accept                 # 手改 board.json 之后确认
+node board/cli.mjs export --out f.json   # 导出（带版本基线）
+#  手改 f.json
+node board/cli.mjs import --in f.json --force   # 灌回；校验结构 + 重算 hash + 记 audit
+node board/cli.mjs repair --accept              # 直接手改 board.json 后确认
 ```
+`import` 只改条目与 gates，**不碰 facts**；条目历史只增不减（导入不会回退 revision）。

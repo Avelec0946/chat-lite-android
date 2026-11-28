@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-// board/cli.mjs —— 看板的唯一写入口。
-// 规矩：所有字段有上限；写条目必须带 commit；路径只允许三区；非法写入直接失败并返回 E_ 码。
+// board/cli.mjs —— 看板唯一写入口（schema v2）
+// 三条硬约束：只有一份真相（board.json）、只有一条写入口（本文件）、每个失败都能从 git 重算。
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { CAPS, cap, chars, KINDS, PRIORITY, STATUS, ZONES, checkLink, zoneOf, validateItem, stableStringify } from './lib/schema.mjs';
+import {
+  SCHEMA, CAPS, STATUS, PRIORITY, REV_KIND, KINDS, ZONES,
+  cap, glen, validateItem, zoneOf, checkPath, stableStringify
+} from './lib/schema.mjs';
 import { renderHtml } from './lib/render.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -14,64 +17,151 @@ const REPO = path.resolve(HERE, '..');
 const DATA = path.join(HERE, 'data', 'board.json');
 const STATE = path.join(HERE, '.state', 'last-read.json');
 const OUT_HTML = path.join(ZONES.vault, 'chat-lite-看板.html');
+const LOCK = DATA + '.lock';
 
-const die = (code, msg) => { const e = new Error(msg); e.code = code; throw e; };
 const nowISO = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-const short = c => String(c || '').trim().slice(0, 8);
+const short = c => String(c || '').slice(0, 8);
+function die(code, msg, next) {
+  const e = new Error(msg); e.code = code; e.next = next; throw e;
+}
+function sleepSync(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
 
+// ---------- 锁：所有写操作串行化 ----------
+function withLock(fn) {
+  const t0 = Date.now();
+  for (;;) {
+    try {
+      const fd = fs.openSync(LOCK, 'wx');
+      fs.writeSync(fd, String(process.pid) + ' ' + nowISO());
+      fs.closeSync(fd);
+      break;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      try {
+        const st = fs.statSync(LOCK);
+        if (Date.now() - st.mtimeMs > 30000) { fs.unlinkSync(LOCK); continue; }
+      } catch (e2) {}
+      if (Date.now() - t0 > 5000) die('E_LOCK', '看板正被另一个进程写入，5s 内没拿到锁：' + LOCK, '稍后重试；确认没有进程在写就删掉这个 .lock');
+      sleepSync(40);
+    }
+  }
+  try { return fn(); } finally { try { fs.unlinkSync(LOCK); } catch (e) {} }
+}
+
+// ---------- 读 / 校验 / 写 ----------
 function load() {
   if (!fs.existsSync(DATA)) die('E_NO_DATA', 'board.json 不存在：' + DATA);
-  return JSON.parse(fs.readFileSync(DATA, 'utf8'));
+  const d = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+  if (d.schema !== SCHEMA) die('E_SCHEMA', '数据 schema=' + d.schema + '，程序要 ' + SCHEMA, 'node board/cli.mjs migrate');
+  return d;
 }
 function digest(d) {
   return crypto.createHash('sha256')
-    .update(stableStringify({ schema: d.schema, facts: d.facts, gates: d.gates, items: d.items }))
+    .update(stableStringify({ schema: d.schema, version: d.version, facts: d.facts, gates: d.gates, items: d.items, audit: d.audit }))
     .digest('hex');
 }
 function verify(d) {
-  if (d.hash && digest(d) !== d.hash) {
-    die('E_TAMPERED', '完整性校验失败：board.json 被绕过 CLI 改过。核对无误后运行  node board/cli.mjs repair --accept');
-  }
+  if (!d.hash) die('E_TAMPERED', 'board.json 没有 hash 字段（被删过？）', 'node board/cli.mjs repair --accept');
+  if (digest(d) !== d.hash) die('E_TAMPERED', '完整性校验失败：board.json 被绕过 CLI 改过', '核对后 node board/cli.mjs repair --accept');
 }
-function save(d, opts) {
-  d.schema = d.schema || 1;
-  d.facts = d.facts || {};
+function writeOnce(d) {
+  d.schema = SCHEMA;
+  d.version = (Number(d.version) || 0) + 1;
   d.updatedAt = nowISO();
   d.hash = digest(d);
-  fs.mkdirSync(path.dirname(DATA), { recursive: true });
   const tmp = DATA + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(d, null, 2) + '\n', 'utf8');
   fs.renameSync(tmp, DATA);
-  if (!(opts && opts.noRender)) render(d);
+}
+function audit(d, action, detail) {
+  d.audit = d.audit || [];
+  d.audit.push({ at: nowISO(), action, detail: cap('detail', detail) });
+  if (d.audit.length > 200) d.audit.splice(0, d.audit.length - 200);
 }
 function render(d) {
   fs.mkdirSync(path.dirname(OUT_HTML), { recursive: true });
-  fs.writeFileSync(OUT_HTML, renderHtml(d, { generatedAt: nowISO() }), 'utf8');
+  fs.writeFileSync(OUT_HTML, renderHtml(d, { generatedAt: nowISO(), hash: d.hash || '' }), 'utf8');
   return OUT_HTML;
 }
-function readState() { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch (e) { return { lastRead: 0 }; } }
-function writeState(s) { fs.mkdirSync(path.dirname(STATE), { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(s, null, 2), 'utf8'); }
 
-function findItem(d, id) {
+// 所有写操作的唯一通道：加锁 → 读 → 校验 → 执行 → 必须留痕 → 版本+1 → 原子写 → 锁释放
+function mutate(action, fn) {
+  return withLock(() => {
+    const d = load();
+    verify(d);
+    let traced = 0;
+    const trace = (item, o) => {
+      if (!item) die('E_INTERNAL', 'trace 需要条目');
+      item.revisions = item.revisions || [];
+      item.revisions.push({ at: nowISO(), kind: o.kind, summary: cap('summary', o.summary), commit: o.commit || '', by: o.by || 'agent' });
+      traced++;
+    };
+    const auditBefore = (d.audit || []).length;
+    const out = fn(d, trace);
+    const auditAfter = (d.audit || []).length;
+    if (!traced && auditAfter === auditBefore) die('E_NO_TRACE', '内部错误：这次写操作没有留下任何变更记录（每个写都必须能被看见）');
+    writeOnce(d);
+    render(d);
+    return out === undefined ? d : out;
+  });
+}
+
+// ---------- git（不过 shell） ----------
+function git(args) {
+  try { return execFileSync('git', args, { cwd: REPO, encoding: 'utf8' }).trim(); }
+  catch (e) { return null; }
+}
+function gitMust(args) {
+  const r = git(args);
+  if (r === null) die('E_NO_GIT', 'git 命令失败：git ' + args.join(' ') + '（不在仓库里？）');
+  return r;
+}
+function resolveCommit(input) {
+  const s = String(input == null ? '' : input).trim();
+  if (!s) die('E_COMMIT_REQUIRED', '必须给 --commit <hash>', '例如：--commit ' + short(git(['rev-parse', 'HEAD']) || 'HEAD'));
+  if (!/^[A-Za-z0-9._\/~^-]{1,60}$/.test(s)) die('E_BAD_COMMIT', 'commit 只接受 ref 名或十六进制：' + s);
+  const full = gitMust(['rev-parse', '--verify', s + '^{commit}']);
+  if (!/^[0-9a-f]{40}$/.test(full)) die('E_BAD_COMMIT', '不是 commit 对象：' + s);
+  const head = gitMust(['rev-parse', 'HEAD']);
+  try { execFileSync('git', ['merge-base', '--is-ancestor', full, head], { cwd: REPO }); }
+  catch (e) { die('E_NOT_ANCESTOR', 'commit 不是当前分支的祖先：' + short(full) + '（记录只认已合入的历史）', '换个已合入的 commit，或先合并'); }
+  return full;
+}
+
+// ---------- 条目工具 ----------
+function itemOf(d, id) {
   const it = d.items.find(x => x.id === id);
-  if (!it) die('E_NO_ITEM', '条目不存在：' + id);
+  if (!it) die('E_NO_ITEM', '条目不存在：' + id, 'node board/cli.mjs item list');
   return it;
 }
-function nextId(d, prefix) {
+function idsOf(d) { return new Set(d.items.map(i => i.id)); }
+function nextId(d, kind) {
   let n = 1;
-  while (d.items.some(i => i.id === prefix + '-' + String(n).padStart(3, '0'))) n++;
-  return prefix + '-' + String(n).padStart(3, '0');
+  while (d.items.some(i => i.id === kind + '-' + String(n).padStart(3, '0'))) n++;
+  return kind + '-' + String(n).padStart(3, '0');
+}
+function nextTaskId(d) {
+  let n = 1;
+  while (d.items.some(i => i.id === 'todo-' + String(n).padStart(3, '0'))) n++;
+  return 'todo-' + String(n).padStart(3, '0');
+}
+function applyFlags(it, a, fields) {
+  fields.forEach(f => { if (a.flags[f] !== undefined) it[f] = cap(f, a.flags[f]); });
+}
+function checkFlags(a, allowed, cmdName) {
+  const bad = Object.keys(a.flags).filter(k => !allowed.includes(k));
+  if (bad.length) die('E_USAGE', cmdName + ' 不认识的参数：--' + bad.join(' --'), '看 node board/cli.mjs help');
 }
 
-// ---------- 参数解析 ----------
-function parseArgs(argv) {
+// ---------- 参数 ----------
+function parseArgs(argv, aliases) {
   const out = { _: [], flags: {} };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-m') { out.flags.m = argv[++i]; continue; }
     if (a.startsWith('--')) {
       const k = a.slice(2);
-      const v = (i + 1 < argv.length && !argv[i + 1].startsWith('--')) ? argv[++i] : true;
+      const v = (i + 1 < argv.length && !String(argv[i + 1]).startsWith('--')) ? argv[++i] : true;
       out.flags[k] = v;
     } else out._.push(a);
   }
@@ -82,177 +172,261 @@ function parseArgs(argv) {
 const CMD = {};
 
 CMD.show = (d, a) => {
-  const f = d.facts || {};
-  const br = f.branches || {};
+  checkFlags(a, ['limit', 'no-mark'], 'show');
+  const f = d.facts || {}, br = f.branches || {};
   const st = readState();
   const since = st.lastRead || 0;
   const items = d.items || [];
   const tasks = items.filter(i => i.kind === 'task');
   const active = tasks.filter(t => t.status === 'doing' || t.status === 'todo');
+
+  const L = [];
+  const stale = factsStale(d);
+  L.push('chat-lite board v' + d.version + ' · ' + nowISO().replace('T', ' ').replace('Z', '') + (stale.length ? '   [STALE: ' + stale.slice(0, 3).join(',') + ']' : ''));
+  L.push('FACTS   product ' + ((f.product && f.product.name) || '?') +
+    ' | main ' + (br.main || '?') + ' | maint ' + (br.maintenance || '?') +
+    ' | even ' + (br.even === true ? 'yes' : br.even === false ? 'NO' : '?') +
+    ' | installed ' + ((f.installed && f.installed.summary) || '—') +
+    ' | device ' + (f.device || 'none'));
+  L.push('GATE    ' + (d.gates || []).map((x, i) => (i + 1) + '.' + x.short).join('  '));
+
   const revs = [];
   items.forEach(it => (it.revisions || []).forEach(r => revs.push({ it, r })));
   revs.sort((x, y) => String(x.r.at).localeCompare(String(y.r.at)));
-  const changed = revs.filter(x => Date.parse(x.r.at) > since);
-
-  const L = [];
-  L.push('chat-lite board · ' + nowISO().replace('T', ' ').replace('Z', '') + (st.lastRead ? '' : '   (first read)'));
-  L.push('FACTS   product ' + ((f.product && f.product.name) || '?') +
-    ' | main ' + (br.main || '?') + ' | maint ' + (br.maintenance || '?') +
-    ' | even ' + (br.even ? 'yes' : 'NO') +
-    ' | installed ' + ((f.installed && f.installed.summary) || '—') +
-    ' | device ' + (f.device || 'none'));
-  const g = (d.gates || []).map((x, i) => (i + 1) + '.' + x.short).join('  ');
-  L.push('GATE    ' + g);
-  if (!st.lastRead) {
-    L.push('CHANGED （首次读取，基线已建立；之后只显示增量）');
-  } else if (changed.length) {
+  const changed = revs.filter(x => Date.parse(x.r.at) >= since);
+  if (!st.lastRead) L.push('CHANGED （首次读取，基线已建立；之后只显示增量）');
+  else if (changed.length) {
     L.push('CHANGED since ' + new Date(since).toISOString().slice(0, 16).replace('T', ' ') + '  (' + changed.length + ')');
     changed.slice(-6).forEach(x => L.push('  + ' + (x.r.commit ? short(x.r.commit) : '(migrated)') + '  ' + x.r.summary + '   [' + x.it.id + ']'));
     if (changed.length > 6) L.push('  … 另有 ' + (changed.length - 6) + ' 条，见 board.html');
-  } else {
-    L.push('CHANGED （上次读之后没有变化）');
-  }
+  } else L.push('CHANGED （上次读之后没有变化）');
+
   const pri = { P0: 0, P1: 1, P2: 2, P3: 3 };
   active.sort((x, y) => (pri[x.priority] ?? 9) - (pri[y.priority] ?? 9));
   const byPri = {};
   active.forEach(t => { byPri[t.priority || '-'] = (byPri[t.priority || '-'] || 0) + 1; });
-  L.push('TODO    ' + active.length + ' active / ' + tasks.length + ' total   ' +
-    Object.keys(byPri).sort().map(k => k + ' ' + byPri[k]).join(' · '));
-  const lim = parseInt(a.flags.limit || '8', 10);
+  L.push('TODO    ' + active.length + ' active / ' + tasks.length + ' total   ' + Object.keys(byPri).sort().map(k => k + ' ' + byPri[k]).join(' · '));
+  const lim = Math.min(parseInt(a.flags.limit || '8', 10) || 8, 20);
   active.slice(0, lim).forEach(t => {
-    L.push('  ' + String(t.priority || '--').padEnd(3) + ' ' + String(t.status).padEnd(6) + ' ' +
-      t.id.padEnd(12) + ' ' + t.title + (t.acceptance ? '   → ' + t.acceptance : ''));
+    L.push('  ' + String(t.priority || '--').padEnd(3) + ' ' + String(t.status).padEnd(6) + ' ' + t.id.padEnd(12) + ' ' + t.title + (t.acceptance ? '   → ' + t.acceptance : ''));
   });
-  if (active.length > lim) L.push('  … 另有 ' + (active.length - lim) + ' 项（board.html 展开）');
-  const counts = ['rule', 'lesson', 'release', 'doc'].map(k => k + ' ' + items.filter(i => i.kind === k).length).join(' | ');
-  L.push('LIB     ' + counts);
+  if (active.length > lim) L.push('  … 另有 ' + (active.length - lim) + ' 项');
+  L.push('LIB     ' + ['rule', 'lesson', 'release', 'doc'].map(k => k + ' ' + items.filter(i => i.kind === k).length).join(' | '));
   console.log(L.join('\n'));
-  if (!a.flags['no-mark']) writeState({ lastRead: Date.now() });
+  if (!a.flags['no-mark']) writeState({ lastRead: Date.now(), version: d.version });
 };
 
-CMD.log = (d, a) => {
-  const commit = String(a.flags.commit || '');
-  if (!commit) die('E_COMMIT_REQUIRED', '写变更必须带 --commit <hash>（看板只记已落盘的事实）');
-  let full = '';
-  try { full = execSync('git rev-parse --verify ' + commit, { cwd: REPO, encoding: 'utf8' }).trim(); }
-  catch (e) { die('E_BAD_COMMIT', 'commit 不存在：' + commit); }
+CMD.log = (d, a, trace) => {
+  checkFlags(a, ['commit', 'item', 'm', 'current', 'by'], 'log');
+  const full = resolveCommit(a.flags.commit);
   const ids = String(a.flags.item || '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!ids.length) die('E_ITEM_REQUIRED', '必须指定 --item <id>[,id2]');
-  const summary = cap('summary', a.flags.m || a.flags.summary || '');
-  if (!summary) die('E_SUMMARY_REQUIRED', '必须给一句 --m "≤80 字"');
-  const at = a.flags.at || nowISO();
-  ids.forEach(id => {
-    const it = findItem(d, id);
-    it.revisions = it.revisions || [];
-    it.revisions.push({ at, commit: full, summary, by: a.flags.by || 'agent' });
-    if (a.flags.current !== undefined) it.current = cap('current', a.flags.current);
+  if (!ids.length) die('E_ITEM_REQUIRED', '必须指定 --item <id>[,id2]', 'node board/cli.mjs item list');
+  const summary = cap('summary', a.flags.m || '');
+  if (!summary) die('E_SUMMARY_REQUIRED', '必须给一句 -m "≤80 字"', '例：log --commit ' + short(full) + ' --item todo-001 -m "修了 X"');
+  const out = mutate('log', (dd, tr) => {
+    ids.forEach(id => {
+      const it = itemOf(dd, id);
+      if (a.flags.current !== undefined) it.current = cap('current', a.flags.current);
+      tr(it, { kind: 'log', summary, commit: full, by: a.flags.by });
+    });
+    return ids;
   });
-  save(d);
-  console.log('logged ' + ids.join(',') + ' ← ' + short(full) + '  ' + summary);
+  console.log('logged ' + out.join(',') + ' ← ' + short(full) + '  ' + summary + '   (v' + load().version + ')');
 };
 
 CMD.item = (d, a) => {
   const sub = a._[0];
   if (sub === 'add') {
+    checkFlags(a, ['kind', 'title', 'current', 'acceptance', 'priority', 'status', 'source', 'id', 'links', 'allow-missing', 'commit', 'verified', 'installedAt'], 'item add');
     const kind = String(a.flags.kind || 'task');
-    if (!KINDS[kind]) die('E_KIND', '未知 kind：' + kind);
-    const id = a.flags.id || (kind === 'task' ? nextId(d, 'todo') : kind + '-' + String(Date.now()).slice(-5));
-    const it = { id, kind };
-    ['title', 'current', 'why', 'acceptance', 'evidence', 'priority', 'status', 'source'].forEach(k => {
-      if (a.flags[k] !== undefined) it[k] = (k === 'title' || k === 'current' || k === 'why' || k === 'acceptance' || k === 'evidence') ? cap(k, a.flags[k]) : a.flags[k];
-    });
-    if (kind === 'task') { it.status = it.status || 'parked'; it.priority = it.priority || 'P2'; }
+    if (!KINDS[kind]) die('E_KIND', '未知 kind：' + kind + '（task/rule/lesson/release/doc）');
+    const id = a.flags.id ? cap('id', a.flags.id) : (kind === 'task' ? nextTaskId(d) : nextId(d, kind));
+    if (idsOf(d).has(id)) die('E_DUP', 'id 已存在：' + id, 'node board/cli.mjs item list --kind ' + kind);
+    const it = { id, kind, revisions: [] };
+    applyFlags(it, a, ['title', 'current', 'why', 'acceptance', 'evidence', 'source']);
+    if (a.flags.priority) it.priority = String(a.flags.priority);
+    if (kind === 'task') { it.status = a.flags.status ? String(a.flags.status) : 'todo'; it.priority = it.priority || 'P2'; }
+    else if (kind !== 'release') it.status = a.flags.status ? String(a.flags.status) : 'active';
+    else it.verified = a.flags.status ? String(a.flags.status) : '待验';
     if (kind === 'release') it.commit = a.flags.commit;
-    if (kind === 'doc') it.links = String(a.flags.links || '').split(',').map(s => s.trim()).filter(Boolean).map(p => Object.assign({ path: path.resolve(p) }, { zone: zoneOf(p) }));
-    if (a.flags.links && kind !== 'doc') it.links = String(a.flags.links).split(',').map(s => s.trim()).filter(Boolean);
-    it.revisions = [];
-    const errs = validateItem(it);
-    if (errs.length) die('E_INVALID', errs.join('; '));
-    d.items.push(it);
-    save(d);
-    console.log('added ' + id + '  ' + it.title);
+    if (a.flags.links) {
+      const arr = String(a.flags.links).split(',').map(s => s.trim()).filter(Boolean);
+      it.links = arr.map(p => { const c = checkPath(p, { base: REPO, allowMissing: !!a.flags['allow-missing'] }); return { path: c.path, zone: c.zone }; });
+    }
+    const errs = validateItem(it, idsOf(d), { allowMissingLinks: !!a.flags['allow-missing'] });
+    if (errs.length) die('E_INVALID', errs.join('; '), kind === 'task' && !it.acceptance ? '补验收：item add --acceptance "怎么算做完"，或加 --status parked 先搁置' : undefined);
+    mutate('add', (dd, tr) => { dd.items.push(it); tr(it, { kind: 'add', summary: '创建：' + cap('title', it.title) }); return it; });
+    console.log('added ' + it.id + '  ' + (it.status || it.verified || '') + '  ' + it.title);
     return;
   }
   if (sub === 'state') {
-    const it = findItem(d, a._[1]);
-    const st = a._[2];
-    if (it.kind === 'task' && !STATUS.task.includes(st)) die('E_STATUS', '状态必须是 todo/doing/done/parked');
-    if (it.kind === 'release' && !STATUS.release.includes(st)) die('E_STATUS', '验收必须是 已验/待验/未验');
-    it.status = st; if (it.kind === 'release') it.verified = st;
-    const errs = validateItem(it, new Set(d.items.filter(x => x !== it).map(x => x.id)));
-    if (errs.length) die('E_INVALID', errs.join('; '));
-    save(d);
+    checkFlags(a, ['commit', 'reason'], 'item state');
+    const it = itemOf(d, a._[1]);
+    const st = String(a._[2] || '');
+    const allowed = STATUS[it.kind] || [];
+    if (!allowed.includes(st)) die('E_STATUS', it.kind + ' 的状态只能是 ' + allowed.join(' / ') + '，收到 ' + JSON.stringify(st));
+    if (it.kind === 'task' && st === 'done' && !(it.evidence || (it.revisions || []).some(r => r.commit))) {
+      die('E_EVIDENCE', '标记 done 需要证据或 commit（否则就是自己给自己发奖状）', 'item set ' + it.id + ' --evidence "验证方式/结果"，或先 log 一条带 --commit 的记录');
+    }
+    const commit = a.flags.commit ? resolveCommit(a.flags.commit) : '';
+    mutate('state', (dd, tr) => {
+      const x = itemOf(dd, it.id);
+      const from = x.status || x.verified || '';
+      x.status = st; if (x.kind === 'release') x.verified = st;
+      tr(x, { kind: 'state', summary: from + ' → ' + st + (a.flags.reason ? '：' + cap('current', a.flags.reason) : ''), commit });
+      return x;
+    });
     console.log('state ' + it.id + ' → ' + st);
     return;
   }
   if (sub === 'set') {
-    const it = findItem(d, a._[1]);
-    ['current', 'why', 'acceptance', 'evidence', 'title', 'priority', 'source', 'verified', 'commit', 'installedAt'].forEach(k => {
-      if (a.flags[k] !== undefined) {
-        it[k] = ['current', 'why', 'acceptance', 'evidence', 'title'].includes(k) ? cap(k, a.flags[k]) : a.flags[k];
+    checkFlags(a, ['current', 'why', 'acceptance', 'evidence', 'title', 'priority', 'source', 'verified', 'commit', 'links', 'allow-missing'], 'item set');
+    const it = itemOf(d, a._[1]);
+    const setCommit = a.flags.commit ? resolveCommit(a.flags.commit) : '';
+    const fields = ['current', 'why', 'acceptance', 'evidence', 'title', 'source'].filter(f => a.flags[f] !== undefined);
+    const changed = fields.length || a.flags.links !== undefined || a.flags.priority !== undefined || a.flags.verified !== undefined;
+    if (!changed) die('E_USAGE', 'item set 没给任何要改的字段', '例：item set ' + it.id + ' --current "现在的状态"');
+    mutate('set', (dd, tr) => {
+      const x = itemOf(dd, it.id);
+      const diffs = [];
+      fields.forEach(f => { const v = cap(f, a.flags[f]); if (x[f] !== v) { diffs.push(f); x[f] = v; } });
+      if (a.flags.priority !== undefined) { x.priority = String(a.flags.priority); diffs.push('priority'); }
+      if (a.flags.verified !== undefined) { x.verified = String(a.flags.verified); diffs.push('verified'); }
+      if (a.flags.links !== undefined) {
+        x.links = String(a.flags.links).split(',').map(s => s.trim()).filter(Boolean).map(p => { const c = checkPath(p, { base: REPO, allowMissing: !!a.flags['allow-missing'] }); return { path: c.path, zone: c.zone }; });
+        diffs.push('links');
       }
+      const errs = validateItem(x, new Set(dd.items.filter(y => y !== x).map(y => y.id)));
+      if (errs.length) die('E_INVALID', errs.join('; '));
+      tr(x, { kind: 'set', summary: '改：' + (diffs.join('+') || '无变化'), commit: setCommit });
+      return diffs;
     });
-    if (a.flags.links !== undefined) it.links = String(a.flags.links).split(',').map(s => s.trim()).filter(Boolean);
-    const errs = validateItem(it, new Set(d.items.filter(x => x !== it).map(x => x.id)));
-    if (errs.length) die('E_INVALID', errs.join('; '));
-    save(d);
     console.log('updated ' + it.id);
     return;
   }
-  if (sub === 'list') {
-    const kind = a.flags.kind;
-    d.items.filter(i => !kind || i.kind === kind).forEach(i =>
-      console.log(i.id.padEnd(14) + ' ' + String(i.status || i.verified || '').padEnd(7) + ' ' + i.title));
+  if (sub === 'drop') {
+    checkFlags(a, ['reason', 'commit'], 'item drop');
+    const it = itemOf(d, a._[1]);
+    const reason = cap('current', a.flags.reason || '');
+    if (!reason) die('E_USAGE', 'drop 要给 --reason（为什么不要了）');
+    const commit = a.flags.commit ? resolveCommit(a.flags.commit) : '';
+    mutate('drop', (dd, tr) => {
+      const x = itemOf(dd, it.id);
+      x.status = 'dropped'; x.droppedReason = reason;
+      tr(x, { kind: 'drop', summary: '作废：' + reason, commit });
+    });
+    console.log('dropped ' + it.id + '  ' + reason);
     return;
   }
-  die('E_USAGE', 'item 子命令：add | state | set | list');
+  if (sub === 'merge') {
+    checkFlags(a, [], 'item merge');
+    const from = itemOf(d, a._[1]), into = itemOf(d, a._[2]);
+    mutate('merge', (dd, tr) => {
+      const f = itemOf(dd, from.id), t = itemOf(dd, into.id);
+      f.status = 'dropped'; f.mergedInto = t.id;
+      tr(f, { kind: 'merge', summary: '并入 ' + t.id });
+      tr(t, { kind: 'merge', summary: '吸收 ' + f.id + '：' + cap('title', f.title) });
+    });
+    console.log('merged ' + from.id + ' → ' + into.id);
+    return;
+  }
+  if (sub === 'list') {
+    checkFlags(a, ['kind', 'status'], 'item list');
+    const kind = a.flags.kind, st = a.flags.status;
+    d.items.filter(i => (!kind || i.kind === kind) && (!st || (i.status || i.verified) === st))
+      .forEach(i => console.log(i.id.padEnd(14) + ' ' + String(i.status || i.verified || '').padEnd(8) + ' ' + i.title));
+    return;
+  }
+  die('E_USAGE', 'item 子命令：add | state | set | drop | merge | list');
 };
 
 CMD.facts = (d, a) => {
+  checkFlags(a, ['device', 'allow-missing-device'], 'facts sync');
   if (a._[0] !== 'sync') die('E_USAGE', 'facts sync [--device]');
-  const f = d.facts = d.facts || {};
-  const run = (cmd, fallback) => { try { return execSync(cmd, { cwd: REPO, encoding: 'utf8' }).trim(); } catch (e) { return fallback; } };
-  const main = run('git rev-parse --short main', '');
-  const maint = run('git rev-parse --short maintenance', '');
-  const ahead = run('git rev-list --count main..maintenance', '?');
-  const behind = run('git rev-list --count maintenance..main', '?');
-  f.branches = { main, maintenance: maint, even: (ahead === '0' && behind === '0'), aheadBehind: ahead + '/' + behind };
-  const gradle = fs.readFileSync(path.join(REPO, 'android', 'app', 'build.gradle'), 'utf8');
-  const pm = gradle.match(/versionNameFull\s*=\s*isMain\s*\?\s*"([^"]+)"/);
+  const out = mutate('facts', (dd) => {
+    dd.facts = collectFacts(dd, a);
+    audit(dd, 'facts', 'sync' + (a.flags.device ? ' (device)' : ''));
+    dd.__traceHack = 1;
+    return dd.facts;
+  });
+  console.log('facts synced: main=' + out.branches.main + ' maint=' + out.branches.maintenance + ' even=' + out.branches.even + ' modules=' + (out.modules || []).length);
+};
+
+function collectFacts(d, a) {
+  if (git(['rev-parse', '--is-inside-work-tree']) !== 'true') die('E_NO_GIT', 'facts sync 必须在 git 仓库里跑（' + REPO + '）');
+  const main = gitMust(['rev-parse', '--short', 'main']);
+  const maint = gitMust(['rev-parse', '--short', 'maintenance']);
+  const ahead = gitMust(['rev-list', '--count', 'main..maintenance']);
+  const behind = gitMust(['rev-list', '--count', 'maintenance..main']);
+  const branch = gitMust(['rev-parse', '--abbrev-ref', 'HEAD']);
+  const gradlePath = path.join(REPO, 'android', 'app', 'build.gradle');
+  if (!fs.existsSync(gradlePath)) die('E_NO_FILE', '找不到 ' + gradlePath);
+  const gradle = fs.readFileSync(gradlePath, 'utf8');
   const pc = gradle.match(/versionCode\s+(\d+)/);
-  f.product = { name: pm ? pm[1] : '?', versionCode: pc ? Number(pc[1]) : 0 };
-  const html = fs.readFileSync(path.join(REPO, 'www', 'index.html'), 'utf8');
+  const base = (gradle.match(/versionNameFull\s*=\s*isMain\s*\?\s*"([^"]+)"/) || [])[1] || '?';
+  const product = branch === 'main' ? base : base + '-' + branch.replace(/[^a-z0-9]+/gi, '_');
+  const htmlPath = path.join(REPO, 'www', 'index.html');
+  if (!fs.existsSync(htmlPath)) die('E_NO_FILE', '找不到 ' + htmlPath);
+  const html = fs.readFileSync(htmlPath, 'utf8');
   const mods = [];
   const re = /<(?:script src|link rel="stylesheet" href)="([^"?]+)\?v=(\d+)"/g;
   let m;
   while ((m = re.exec(html))) {
-    const file = m[1].split('/').pop();
-    const p = path.join(REPO, 'www', m[1]);
     let lines = null;
-    try { lines = fs.readFileSync(p, 'utf8').split('\n').length; } catch (e) {}
-    mods.push({ file, ver: Number(m[2]), lines });
+    try { lines = fs.readFileSync(path.join(REPO, 'www', m[1]), 'utf8').split('\n').length; } catch (e) {}
+    mods.push({ file: m[1].split('/').pop(), ver: Number(m[2]), lines });
   }
-  f.modules = mods;
-  let dev = null, installed = {};
+  const facts = {
+    product: { name: product, versionCode: pc ? Number(pc[1]) : 0, branch },
+    branches: { main, maintenance: maint, even: (ahead === '0' && behind === '0'), aheadBehind: ahead + '/' + behind },
+    modules: mods,
+    syncedAt: nowISO()
+  };
+  const prevInstalled = (d.facts && d.facts.installed) || null;
   if (a.flags.device) {
-    const adb = execSync('adb devices', { encoding: 'utf8' }).split('\n').slice(1).map(s => s.trim()).filter(Boolean);
-    dev = adb.length ? adb[0].split(/\s+/)[0] : null;
-    [['main', 'com.avelec.chatlite'], ['maintenance', 'com.avelec.chatlite.maintenance']].forEach(pair => {
-      try {
-        const out = execSync('adb shell "dumpsys package ' + pair[1] + ' | grep lastUpdateTime"', { encoding: 'utf8' }).trim();
-        const t = (out.match(/lastUpdateTime=([0-9-]+ [0-9:]+)/) || [])[1];
-        if (t) installed[pair[0]] = { pkg: pair[1], at: t };
-      } catch (e) {}
-    });
+    let devices;
+    try { devices = execFileSync('adb', ['devices'], { encoding: 'utf8' }); }
+    catch (e) { devices = null; }
+    const line = devices ? devices.split('\n').slice(1).map(x => x.trim()).filter(Boolean)[0] : null;
+    if (!line) {
+      if (a.flags['allow-missing-device']) { facts.device = null; facts.installed = prevInstalled; facts.installedStale = true; }
+      else die('E_NO_DEVICE', 'adb 没看到设备', '接上手机，或加 --allow-missing-device 保留上次的装机事实');
+    } else {
+      const serial = line.split(/\s+/)[0];
+      const installed = {};
+      [['main', 'com.avelec.chatlite'], ['maintenance', 'com.avelec.chatlite.maintenance']].forEach(pair => {
+        try {
+          const dump = execFileSync('adb', ['-s', serial, 'shell', 'dumpsys package ' + pair[1]], { encoding: 'utf8' });
+          const at = (dump.match(/lastUpdateTime=([0-9-]+ [0-9:]+)/) || [])[1];
+          const vn = (dump.match(/versionName=([^\s]+)/) || [])[1];
+          const vc = (dump.match(/versionCode=(\d+)/) || [])[1];
+          if (at) installed[pair[0]] = { pkg: pair[1], at, versionName: vn, versionCode: vc };
+        } catch (e) {}
+      });
+      facts.device = serial;
+      facts.installed = { summary: Object.keys(installed).map(k => k + ' ' + installed[k].versionName + ' @' + installed[k].at.slice(5, 16)).join(' · '), detail: installed };
+    }
+  } else {
+    facts.device = prevInstalled ? (d.facts.device || null) : null;
+    facts.installed = prevInstalled;
+    if (prevInstalled) facts.installedStale = true;
   }
-  f.device = dev;
-  f.installed = { summary: Object.keys(installed).map(k => k + ' ' + installed[k].at.slice(5, 16)).join(' · '), detail: installed };
-  f.syncedAt = nowISO();
-  save(d);
-  console.log('facts synced: main=' + main + ' maint=' + maint + ' even=' + f.branches.even + ' modules=' + mods.length + (dev ? ' device=' + dev : ''));
-};
+  return facts;
+}
 
-CMD.render = (d) => { console.log('wrote ' + render(d)); };
+function factsStale(d) {
+  const f = d.facts || {};
+  const br = f.branches || {};
+  const out = [];
+  const main = git(['rev-parse', '--short', 'main']);
+  const maint = git(['rev-parse', '--short', 'maintenance']);
+  if (main && br.main && main !== br.main) out.push('main');
+  if (maint && br.maintenance && maint !== br.maintenance) out.push('maintenance');
+  if (main && maint && br.even !== (git(['rev-list', '--count', 'main..maintenance']) === '0' && git(['rev-list', '--count', 'maintenance..main']) === '0')) out.push('even');
+  return out;
+}
+
+CMD.render = (d) => { console.log('wrote ' + render(load())); };
 
 CMD.doctor = (d) => {
   const issues = [];
@@ -260,95 +434,157 @@ CMD.doctor = (d) => {
   d.items.forEach(it => {
     if (ids.has(it.id)) issues.push('E_DUP ' + it.id);
     ids.add(it.id);
-    validateItem(it).forEach(e => issues.push(it.id + ' ' + e));
-    Object.keys(CAPS).forEach(k => {
-      if (typeof it[k] === 'string' && chars(it[k]) > CAPS[k]) issues.push(it.id + ' E_CAP ' + k);
-    });
-    (it.revisions || []).forEach(r => { if (chars(r.summary) > CAPS.summary) issues.push(it.id + ' E_CAP revision.summary'); });
+    validateItem(it, new Set([...ids].filter(x => x !== it.id))).forEach(e => issues.push(it.id + ' ' + e));
   });
   try { verify(d); } catch (e) { issues.push(e.message); }
-  const run = cmd => { try { return execSync(cmd, { cwd: REPO, encoding: 'utf8' }).trim(); } catch (e) { return ''; } };
-  const main = run('git rev-parse --short main');
-  if (d.facts && d.facts.branches && d.facts.branches.main && main && d.facts.branches.main !== main) {
-    issues.push('E_STALE facts.main=' + d.facts.branches.main + ' 实际=' + main + ' → 跑 facts sync');
-  }
-  if (!issues.length) { console.log('doctor: 0 issues ✓'); return; }
+  factsStale(d).forEach(k => issues.push('E_STALE facts.' + k + ' 与 git 不一致 → facts sync'));
+  const f = d.facts || {};
+  if (!f.syncedAt) issues.push('E_STALE 从未 sync 过 facts');
+  if (!d.gates || !d.gates.length) issues.push('E_GATES 没有执行规则');
+  // HTML 是否与数据同源
+  try {
+    const h = fs.readFileSync(OUT_HTML, 'utf8');
+    const m = h.match(/data-board-hash="([0-9a-f]{64})"/);
+    if (!m) issues.push('E_HTML board.html 没有数据指纹（重新 render）');
+    else if (d.hash && m[1] !== d.hash) issues.push('E_HTML board.html 与 board.json 不同源 → render');
+  } catch (e) { issues.push('E_HTML 找不到 board.html'); }
+  if (!issues.length) { console.log('doctor: 0 issues ✓  (v' + d.version + ')'); return; }
   issues.forEach(x => console.log('  ' + x));
   console.log('doctor: ' + issues.length + ' issues');
   process.exitCode = 1;
 };
 
 CMD.repair = (d, a) => {
+  checkFlags(a, ['accept'], 'repair');
   if (!a.flags.accept) die('E_ACCEPT', 'repair 需要 --accept 明确接受当前内容');
-  save(d, { noRender: true });
-  console.log('repaired: hash 已重建');
+  withLock(() => {
+    const dd = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+    dd.audit = dd.audit || [];
+    dd.audit.push({ at: nowISO(), action: 'repair', detail: '接受一次手工改动（hash 重建）' });
+    writeOnce(dd);
+  });
+  console.log('repaired: hash 已重建，并记了一条 audit');
 };
 
-// 后门：绕过所有上限，只做结构校验
 CMD.export = (d, a) => {
-  const out = path.resolve(a.flags.out || path.join(process.cwd(), 'board-export.json'));
-  fs.writeFileSync(out, JSON.stringify(d, null, 2), 'utf8');
-  console.log('exported → ' + out + '（随便改，改完 import 回来）');
-};
-CMD.import = (d, a) => {
-  const src = a.flags.in;
-  if (!src) die('E_USAGE', 'import --in <file>');
-  const raw = JSON.parse(fs.readFileSync(path.resolve(src), 'utf8'));
-  if (!Array.isArray(raw.items)) die('E_INVALID', '不是看板文件：缺 items');
-  d.items = raw.items;
-  if (raw.gates) d.gates = raw.gates;
-  if (raw.facts) d.facts = raw.facts;
-  const errs = [];
-  d.items.forEach(it => { try { validateItem(it, new Set()) } catch (e) { errs.push(it.id + ' ' + e.message); } });
-  if (errs.length) die('E_INVALID', errs.join('; '));
-  save(d);
-  console.log('imported ' + d.items.length + ' items（已重新计算 hash）');
+  checkFlags(a, ['out'], 'export');
+  const out = a.flags.out ? checkPath(a.flags.out, { base: REPO, allowMissing: true }).path : path.join(HERE, 'data', 'export.json');
+  fs.writeFileSync(out, JSON.stringify({ meta: { version: d.version, hash: d.hash, at: nowISO() }, board: d }, null, 2), 'utf8');
+  console.log('exported v' + d.version + ' → ' + out + '（改完 import 回来；版本变了会被拒）');
 };
 
-CMD.doc = (d, a) => {
-  if (a._[0] !== 'add') die('E_USAGE', 'doc add --title "..." --links <path[,path]>');
-  const id = a.flags.id || nextId(d, 'doc');
-  const links = String(a.flags.links || '').split(',').map(s => s.trim()).filter(Boolean);
-  if (!links.length) die('E_REQUIRED', '必须给 --links（只能在三区之内）');
-  const checked = links.map(p => { const z = checkLink(p); return { path: path.resolve(p), zone: z.zone }; });
-  const it = { id, kind: 'doc', title: cap('title', a.flags.title), current: cap('current', a.flags.current || ''), links: checked, revisions: [] };
-  const errs = validateItem(it);
-  if (errs.length) die('E_INVALID', errs.join('; '));
-  d.items.push(it);
-  save(d);
-  console.log('doc added ' + id + '  ' + it.title);
+CMD.import = (d, a) => {
+  checkFlags(a, ['in', 'force', 'replace'], 'import');
+  if (!a.flags.in) die('E_USAGE', 'import --in <file>');
+  const src = checkPath(a.flags.in, { base: REPO }).path;
+  const raw = JSON.parse(fs.readFileSync(src, 'utf8'));
+  const payload = raw.board || raw;
+  const metaVersion = raw.meta && raw.meta.version;
+  if (!Array.isArray(payload.items)) die('E_INVALID', '不是看板文件：缺 items');
+  if (!a.flags.force && metaVersion !== undefined && metaVersion !== d.version) {
+    die('E_STALE_SNAPSHOT', '快照基于 v' + metaVersion + '，当前 v' + d.version + '（期间有别人写过）', '先 export 取新基线，或加 --force 明确覆盖');
+  }
+  const seen = new Set();
+  const errs = [];
+  payload.items.forEach(it => {
+    if (seen.has(it.id)) errs.push('E_DUP ' + it.id);
+    const e = validateItem(it, new Set(seen));
+    if (e.length) errs.push(it.id + ' ' + e.join('; '));
+    seen.add(it.id);
+  });
+  if (errs.length) die('E_INVALID', 'import 校验失败（' + errs.length + ' 条）：\n  ' + errs.slice(0, 12).join('\n  '), '修好再导入；注意 import 不接受 facts');
+  mutate('import', (dd, tr) => {
+    const before = new Map(dd.items.map(i => [i.id, i]));
+    const incoming = new Set(payload.items.map(i => i.id));
+    let added = 0, changed = 0, removed = 0;
+    payload.items.forEach(it => {
+      const old = before.get(it.id);
+      if (!old) { dd.items.push(it); added++; tr(it, { kind: 'import', summary: '导入新增：' + cap('title', it.title) }); return; }
+      // 只比"看得见的内容"，不比 revisions：历史不可被 import 回退
+      const strip = x => { const c = Object.assign({}, x); delete c.revisions; return stableStringify(c); };
+      if (strip(old) === strip(it)) return;
+      const idx = dd.items.indexOf(old);
+      const kept = old.revisions || [];
+      const incoming = (it.revisions || []).filter(r => !kept.some(k => stableStringify(k) === stableStringify(r)));
+      dd.items[idx] = Object.assign({}, it, { revisions: kept.concat(incoming) });
+      changed++;
+      tr(it, { kind: 'import', summary: '导入覆盖：' + cap('title', it.title) });
+    });
+    if (a.flags.replace) {
+      dd.items = dd.items.filter(x => {
+        if (incoming.has(x.id)) return true;
+        removed++; return false;
+      });
+    }
+    if (payload.gates) dd.gates = payload.gates;
+    audit(dd, 'import', path.basename(src) + '：+' + added + ' ~' + changed + ' -' + removed + (a.flags.replace ? '（整包替换）' : ''));
+  });
+  console.log('imported ' + payload.items.length + ' items（已校验、已记 audit；facts 未被修改）');
 };
+
+CMD.migrate = () => {
+  withLock(() => {
+    const raw = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+    if (raw.schema === SCHEMA) { console.log('已是 schema ' + SCHEMA + '，无需迁移'); return; }
+    raw.schema = SCHEMA;
+    raw.version = Number(raw.version) || 1;
+    raw.audit = raw.audit || [];
+    raw.audit.push({ at: nowISO(), action: 'migrate', detail: 'schema 1 → 2：加 version/audit、revision.kind、grapheme 上限' });
+    (raw.items || []).forEach(it => {
+      (it.revisions || []).forEach(r => { if (!r.kind) r.kind = r.commit ? 'log' : 'import'; });
+      if (it.kind === 'task' && it.status === 'parked' && it.droppedReason) it.status = 'dropped';
+    });
+    writeOnce(raw);
+    console.log('migrated → schema ' + SCHEMA + ', v' + raw.version + ', items=' + (raw.items || []).length);
+  });
+};
+
+CMD.help = () => {
+  console.log([
+    '看板 CLI v2（唯一写入口）',
+    '  show [--limit 8] [--no-mark]',
+    '  log --commit <hash> --item <id[,id]> -m "一句话 ≤80" [--current "..."]',
+    '  item add --kind task|rule|lesson|release|doc --title "..." [--acceptance "..."] [--status todo|parked] [--priority P0..P3]',
+    '  item state <id> <todo|doing|done|parked|dropped|已验|待验|未验|active|archived> [--commit] [--reason]',
+    '  item set <id> --current "..." [--evidence] [--acceptance] [--why] [--title] [--links a,b]',
+    '  item drop <id> --reason "..." [--commit]',
+    '  item merge <dupId> <targetId>',
+    '  item list [--kind] [--status]',
+    '  facts sync [--device] [--allow-missing-device]',
+    '  doc add --title "..." --links <path[,path]> [--allow-missing]',
+    '  render | doctor | migrate',
+    '  export --out f.json | import --in f.json [--force] | repair --accept',
+  ].join('\n'));
+};
+
+function readState() { try { return JSON.parse(fs.readFileSync(STATE, 'utf8')); } catch (e) { return { lastRead: 0 }; } }
+function writeState(s) { fs.mkdirSync(path.dirname(STATE), { recursive: true }); fs.writeFileSync(STATE, JSON.stringify(s, null, 2), 'utf8'); }
 
 // ---------- main ----------
 function main() {
   const argv = process.argv.slice(2);
   const cmd = argv[0];
   const a = parseArgs(argv.slice(1));
-  if (!cmd || cmd === 'help' || cmd === '--help') {
-    console.log(['看板 CLI（唯一写入口）',
-      '  show [--limit 8] [--no-mark]        当前状态（≤40 行）',
-      '  log --commit <hash> --item <id> -m "..." [--current "..."]',
-      '  item add --kind task --title "..." [--priority P0] [--acceptance "..."] [--status parked]',
-      '  item state <id> <todo|doing|done|parked|已验|待验|未验>',
-      '  item set <id> --current "..." [--why] [--evidence] [--links a,b]',
-      '  item list [--kind task]',
-      '  facts sync [--device]               从 git / index.html / build.gradle / adb 刷新状态',
-      '  doc add --title "..." --links <path[,path]>',
-      '  render                              重新生成 board.html',
-      '  doctor                              体检（上限 / 链接 / 事实过期 / 完整性）',
-      '  export --out f.json | import --in f.json    后门：手工编辑再灌回',
-      '  repair --accept                     完整性校验失败后的手工确认'
-    ].join('\n'));
-    return;
-  }
+  if (!cmd || cmd === 'help') { CMD.help(); return; }
+  if (cmd === 'migrate') { CMD.migrate(); return; }
+  if (cmd === 'repair') { CMD.repair(null, a); return; }
   const d = load();
-  if (!['repair', 'import'].includes(cmd)) verify(d);
-  if (!CMD[cmd]) die('E_USAGE', '未知命令：' + cmd + '（node board/cli.mjs help）');
-  CMD[cmd](d, a);
+  if (cmd !== 'import') verify(d);
+  if (cmd === 'show') return CMD.show(d, a);
+  if (cmd === 'render') return CMD.render(d, a);
+  if (cmd === 'doctor') return CMD.doctor(d, a);
+  if (cmd === 'export') return CMD.export(d, a);
+  if (cmd === 'import') return CMD.import(d, a);
+  if (cmd === 'facts') return CMD.facts(d, a);
+  if (cmd === 'doc') { a.flags.kind = 'doc'; return CMD.item(d, a, null); }
+  if (cmd === 'item') return CMD.item(d, a, null);
+  if (cmd === 'log') return CMD.log(d, a, null);
+  die('E_USAGE', '未知命令：' + cmd, 'node board/cli.mjs help');
 }
 
 try { main(); }
 catch (e) {
   console.error((e.code || 'E_UNKNOWN') + '  ' + e.message);
+  if (e.next) console.error('下一步: ' + e.next);
   process.exit(1);
 }

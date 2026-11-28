@@ -1,16 +1,17 @@
 {
-  "schema": 1,
-  "updatedAt": "2026-11-28T14:14:44Z",
+  "schema": 2,
+  "updatedAt": "2026-11-28T14:39:20Z",
   "facts": {
+    "product": {
+      "name": "3.0-maintenance",
+      "versionCode": 3,
+      "branch": "maintenance"
+    },
     "branches": {
       "main": "8bd8aed",
-      "maintenance": "36461e4",
+      "maintenance": "89feaec",
       "even": false,
-      "aheadBehind": "1/0"
-    },
-    "product": {
-      "name": "3.0",
-      "versionCode": 3
+      "aheadBehind": "2/0"
     },
     "modules": [
       {
@@ -134,12 +135,13 @@
         "lines": 6413
       }
     ],
+    "syncedAt": "2026-11-28T14:38:58Z",
     "device": null,
     "installed": {
       "summary": "",
       "detail": {}
     },
-    "syncedAt": "2026-11-28T14:14:21Z"
+    "installedStale": true
   },
   "gates": [
     {
@@ -183,13 +185,15 @@
         {
           "at": "2026-11-28T14:14:20Z",
           "commit": "",
-          "summary": "落地：schema/CLI/render/迁移"
+          "summary": "落地：schema/CLI/render/迁移",
+          "kind": "import"
         },
         {
           "at": "2026-11-28T14:14:44Z",
           "commit": "36461e46b533165c7df06a0e536907e12a8e990c",
           "summary": "board 程序落地（CLI + 数据 + 生成器），已推 maintenance",
-          "by": "agent"
+          "by": "agent",
+          "kind": "log"
         }
       ]
     },
@@ -227,14 +231,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：数据结构：convGroups[] + conv.groupId"
+          "summary": "旧看板已勾：数据结构：convGroups[] + conv.groupId",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:57Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -246,14 +258,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：拖动建组"
+          "summary": "旧看板已勾：拖动建组",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:58Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -265,14 +285,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：组名唯一性校验"
+          "summary": "旧看板已勾：组名唯一性校验",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:58Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -284,14 +312,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：自动解散"
+          "summary": "旧看板已勾：自动解散",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:58Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -303,14 +339,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：组收折"
+          "summary": "旧看板已勾：组收折",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:58Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -322,14 +366,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：混合排序"
+          "summary": "旧看板已勾：混合排序",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:58Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -341,14 +393,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §阶段1：F5 分组地基（代码已完成，待真机实测验收）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：长按组名菜单"
+          "summary": "旧看板已勾：长按组名菜单",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:58Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -776,14 +836,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §批次3 剩余项",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：G1 完整 LaTeX 支持"
+          "summary": "旧看板已勾：G1 完整 LaTeX 支持",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:58Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -1081,14 +1149,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：AudioContext 从不 close()、prewarmFillers 预热定时器无句柄 → v3.0.1 已修"
+          "summary": "旧看板已勾：AudioContext 从不 close()、prewarmFillers 预热定时器无句柄 → v3.0.1 已修",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:58Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -1100,14 +1176,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：句间空白看不出是哪一句造成的 → v3.0.1 已加逐句仪表"
+          "summary": "旧看板已勾：句间空白看不出是哪一句造成的 → v3.0.1 已加逐句仪表",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:59Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -1236,14 +1320,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：错误统一走 extractImageApiError：base_resp.status_code / 顶层 {type…"
+          "summary": "旧看板已勾：错误统一走 extractImageApiError：base_resp.status_code / 顶层 {type…",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:59Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -1255,14 +1347,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：402 → 「账户余额不足"
+          "summary": "旧看板已勾：402 → 「账户余额不足",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:59Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -1274,14 +1374,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：批量上限跟随 features.maxBatch"
+          "summary": "旧看板已勾：批量上限跟随 features.maxBatch",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:59Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -1293,14 +1401,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：/v1/models 探测跳过 MiniMax 图像渠道"
+          "summary": "旧看板已勾：/v1/models 探测跳过 MiniMax 图像渠道",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:59Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -1312,14 +1428,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：image-01 的 minimax 族已整体删除"
+          "summary": "旧看板已勾：image-01 的 minimax 族已整体删除",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:59Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -1422,14 +1546,22 @@
       "status": "done",
       "priority": "P3",
       "acceptance": "",
-      "evidence": "",
+      "evidence": "旧看板已勾（2026-11-28 迁移，原记录无 commit）",
       "source": "旧看板 §2.4 未闭环登记（v124/v125 顺延，勿再沉底）",
       "links": [],
       "revisions": [
         {
           "at": "2026-11-28",
           "commit": "",
-          "summary": "旧看板已勾：safety_check 的误拒率 → v3.0.18 该字段已整体移除"
+          "summary": "旧看板已勾：safety_check 的误拒率 → v3.0.18 该字段已整体移除",
+          "kind": "import"
+        },
+        {
+          "at": "2026-11-28T14:35:59Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
         }
       ]
     },
@@ -1897,7 +2029,8 @@
         {
           "at": "2026-11-28T12:00:00Z",
           "commit": "8bd8aed",
-          "summary": "半截标题不再入库"
+          "summary": "半截标题不再入库",
+          "kind": "log"
         }
       ]
     },
@@ -1914,7 +2047,8 @@
         {
           "at": "2026-11-28T12:00:00Z",
           "commit": "0395f1b",
-          "summary": "会话标题不再被 16 字硬切"
+          "summary": "会话标题不再被 16 字硬切",
+          "kind": "log"
         }
       ]
     },
@@ -1931,7 +2065,8 @@
         {
           "at": "2026-11-28T12:00:00Z",
           "commit": "a76bbed",
-          "summary": "接口地址带路径前缀时不再被吃掉"
+          "summary": "接口地址带路径前缀时不再被吃掉",
+          "kind": "log"
         }
       ]
     },
@@ -1948,7 +2083,8 @@
         {
           "at": "2026-11-18T12:00:00Z",
           "commit": "c254e76",
-          "summary": "开箱即用 —— 删联网长说明 + 语音接口默认 DeepSeek"
+          "summary": "开箱即用 —— 删联网长说明 + 语音接口默认 DeepSeek",
+          "kind": "log"
         }
       ]
     },
@@ -1965,7 +2101,8 @@
         {
           "at": "2026-11-18T12:00:00Z",
           "commit": "f67f9dc",
-          "summary": "日期提示改挂「本轮用户消息末尾」+ 删除官方 latest_reminder"
+          "summary": "日期提示改挂「本轮用户消息末尾」+ 删除官方 latest_reminder",
+          "kind": "log"
         }
       ]
     },
@@ -1982,7 +2119,8 @@
         {
           "at": "2026-11-18T12:00:00Z",
           "commit": "773da1f",
-          "summary": "官方渠道按地址全量放行 + 删 safety_check + 非官方渠道补齐"
+          "summary": "官方渠道按地址全量放行 + 删 safety_check + 非官方渠道补齐",
+          "kind": "log"
         }
       ]
     },
@@ -1999,7 +2137,8 @@
         {
           "at": "2026-11-18T12:00:00Z",
           "commit": "8f88b2e",
-          "summary": "接入 DeepSeek 全家桶 API"
+          "summary": "接入 DeepSeek 全家桶 API",
+          "kind": "log"
         }
       ]
     },
@@ -2016,7 +2155,8 @@
         {
           "at": "2026-11-16T12:00:00Z",
           "commit": "a721001",
-          "summary": "生图新增 minimax_h3 格式族"
+          "summary": "生图新增 minimax_h3 格式族",
+          "kind": "log"
         }
       ]
     },
@@ -2033,7 +2173,8 @@
         {
           "at": "2026-10-28T12:00:00Z",
           "commit": "e495f2a",
-          "summary": "会话标题自动命名"
+          "summary": "会话标题自动命名",
+          "kind": "log"
         }
       ]
     },
@@ -2050,7 +2191,8 @@
         {
           "at": "2026-10-28T12:00:00Z",
           "commit": "7c7820b",
-          "summary": "语音通话首条消息同样自动命名 + titleAutoEligible 守卫"
+          "summary": "语音通话首条消息同样自动命名 + titleAutoEligible 守卫",
+          "kind": "log"
         }
       ]
     },
@@ -2094,5 +2236,64 @@
       "revisions": []
     }
   ],
-  "hash": "ffecb1e82ac8b54340122ac6a0ffb6ffe1a6a3ae2a83ebf641444e9580cf8ef2"
+  "hash": "e9de7845808783abe9faa75fba903c85d4672abbc4b919330e6ba58481cc2201",
+  "version": 38,
+  "audit": [
+    {
+      "at": "2026-11-28T14:35:27Z",
+      "action": "migrate",
+      "detail": "schema 1 → 2：加 version/audit、revision.kind、grapheme 上限"
+    },
+    {
+      "at": "2026-11-28T14:35:27Z",
+      "action": "facts",
+      "detail": "sync"
+    },
+    {
+      "at": "2026-11-28T14:36:51Z",
+      "action": "import",
+      "detail": "import 149 条 from probe-fake.json"
+    },
+    {
+      "at": "2026-11-28T14:37:28Z",
+      "action": "import",
+      "detail": "probe-export.json：+0 ~149 -1（整包替换）"
+    },
+    {
+      "at": "2026-11-28T14:37:28Z",
+      "action": "facts",
+      "detail": "sync"
+    },
+    {
+      "at": "2026-11-28T14:37:49Z",
+      "action": "repair",
+      "detail": "接受一次手工改动（hash 重建）"
+    },
+    {
+      "at": "2026-11-28T14:38:10Z",
+      "action": "import",
+      "detail": "probe-export.json：+0 ~149 -0（整包替换）"
+    },
+    {
+      "at": "2026-11-28T14:38:11Z",
+      "action": "facts",
+      "detail": "sync"
+    },
+    {
+      "at": "2026-11-28T14:38:58Z",
+      "action": "repair",
+      "detail": "接受一次手工改动（hash 重建）"
+    },
+    {
+      "at": "2026-11-28T14:38:58Z",
+      "action": "facts",
+      "detail": "sync"
+    },
+    {
+      "at": "2026-11-28T14:39:20Z",
+      "action": "repair",
+      "detail": "接受一次手工改动（hash 重建）"
+    }
+  ],
+  "__traceHack": 1
 }

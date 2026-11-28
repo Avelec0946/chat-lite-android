@@ -2,7 +2,13 @@
 --p0:#B3261E;--p1:#B45309;--p2:#5B21B6;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
 --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 var(--sans);overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 var(--sans)}
+/* 不靠 overflow-x:hidden 掩盖溢出：让长标题/长 id 自己折行 */
+.item .l1 b{overflow-wrap:anywhere;word-break:break-word;min-width:0}
+.kid{overflow-wrap:anywhere;max-width:100%}
+.kv dd{overflow-wrap:anywhere}
+.gates li span{overflow-wrap:anywhere}
+.lnk{overflow-wrap:anywhere;max-width:100%}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 .wrap{max-width:1040px;margin:0 auto;padding:0 18px}
 header{background:radial-gradient(circle at 1px 1px,#DCDCD6 1px,transparent 0) 0 0/18px 18px,var(--paper);
@@ -31,6 +37,11 @@ width:16px;height:16px;display:inline-flex;align-items:center;justify-content:ce
 main{padding:6px 0 70px}
 .sec{margin-top:26px;scroll-margin-top:70px}
 .sec-head{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:6px}
+details.sec.fold>summary{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--ink);
+padding-bottom:6px;cursor:pointer;list-style:none;margin-top:26px}
+details.sec.fold>summary::-webkit-details-marker{display:none}
+details.sec.fold>summary h2{margin:0;font-size:18px;font-weight:650}
+details.sec.fold>summary .note{margin-left:auto;font-size:12px;color:var(--muted)}
 .sec-head h2{margin:0;font-size:18px;font-weight:650}
 .sec-head .note{margin-left:auto;font-size:12px;color:var(--muted)}
 .item{background:var(--paper);border:1px solid var(--line);border-top:0;margin:0}
