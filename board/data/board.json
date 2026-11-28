@@ -1,8 +1,8 @@
 {
   "schema": 2,
-  "version": 52,
-  "updatedAt": "2026-11-28T15:38:33Z",
-  "hash": "8a49300a6277587bd2cb59085efbd892fcc3711985efa2fe61a74e92eed2158a",
+  "version": 54,
+  "updatedAt": "2026-11-28T15:47:43Z",
+  "hash": "8d7307cf0102e43461e79c78b615e59c67ed6cda7c5d5ae99f526c39a4c6977f",
   "instance": "e90c362a6e56",
   "facts": {
     "product": {
@@ -12,9 +12,9 @@
     },
     "branches": {
       "main": "8bd8aed",
-      "maintenance": "59bc38e",
+      "maintenance": "883a5cc",
       "even": false,
-      "aheadBehind": "11/0"
+      "aheadBehind": "13/0"
     },
     "modules": [
       {
@@ -138,7 +138,7 @@
         "lines": 6413
       }
     ],
-    "syncedAt": "2026-11-28T15:38:33Z",
+    "syncedAt": "2026-11-28T15:47:43Z",
     "device": null,
     "installed": {
       "summary": "",
@@ -177,7 +177,7 @@
       "id": "todo-900",
       "kind": "task",
       "title": "看板程序化改造（board CLI + HTML）",
-      "current": "v4 已落 maintenance 31d585b（远端已同步）；doctor 0 issues",
+      "current": "v5 已落；三轮独立核验的 P0/P1 全部收口",
       "status": "doing",
       "priority": "P0",
       "acceptance": "show ≤40 行可读；log 一条命令记完；board.html 折叠两行",
@@ -203,6 +203,13 @@
           "kind": "log",
           "summary": "v4：实例绑定 / 锁 fail-closed / facts 全量核验 / gates 不可清空",
           "commit": "31d585b235645a8949c8773234d2bb09b14aafa0",
+          "by": "agent"
+        },
+        {
+          "at": "2026-11-28T15:47:43Z",
+          "kind": "log",
+          "summary": "v5：原子锁 + 版本 CAS + doctor 验全部 commit + 修订上限",
+          "commit": "883a5ccbf194df124c63e85687a45169f1bef591",
           "by": "agent"
         }
       ]
@@ -2366,6 +2373,11 @@
       "at": "2026-11-28T15:38:33Z",
       "action": "repair",
       "detail": "接受手工改动（hash 6a09f5fa → 重建；facts 重新派生；丢弃陌生键 __traceHack）"
+    },
+    {
+      "at": "2026-11-28T15:47:43Z",
+      "action": "facts",
+      "detail": "sync"
     }
   ]
 }
