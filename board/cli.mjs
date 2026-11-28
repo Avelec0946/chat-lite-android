@@ -479,8 +479,15 @@ function factsStale(d) {
   if (!r) return ['unverified'];
   const out = [];
   const br = f.branches || {};
-  if (r.branches.main !== br.main) out.push('main');
-  if (r.branches.maintenance !== br.maintenance) out.push('maintenance');
+  // 只有"看板自己之外"的代码变了才算过期：否则每次写档都会把 facts 变成假的过期
+  const codeMoved = (from, to) => {
+    if (!from || !to || from === to) return false;
+    if (!git(['cat-file', '-e', from + '^{commit}'])) return true;
+    const n = git(['rev-list', '--count', from + '..' + to, '--', '.', ':(exclude)board']);
+    return n === null ? true : Number(n) > 0;
+  };
+  if (codeMoved(br.main, r.branches.main)) out.push('main');
+  if (codeMoved(br.maintenance, r.branches.maintenance)) out.push('maintenance');
   if (!!r.branches.even !== !!br.even) out.push('even');
   if ((f.product && f.product.name) !== r.product.name) out.push('product');
   const a = (f.modules || []).map(m => m.file + '@' + m.ver).join(',');
