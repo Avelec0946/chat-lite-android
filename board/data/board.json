@@ -1,8 +1,8 @@
 {
   "schema": 2,
-  "version": 58,
-  "updatedAt": "2026-11-28T15:58:13Z",
-  "hash": "12b51dd081c669f8f48070a942ab04378f3dfcab90a1b107dbbec69c204c6366",
+  "version": 59,
+  "updatedAt": "2026-11-28T15:59:05Z",
+  "hash": "3a9fc6ff46ce6255d01113d30661c7e4c881b65c4e357900888af913aa4f3abc",
   "instance": "e90c362a6e56",
   "facts": {
     "product": {
@@ -11,10 +11,10 @@
       "branch": "maintenance"
     },
     "branches": {
-      "main": "8bd8aed",
-      "maintenance": "521e6ce",
-      "even": false,
-      "aheadBehind": "14/0"
+      "main": "a851bf0",
+      "maintenance": "a851bf0",
+      "even": true,
+      "aheadBehind": "0/0"
     },
     "modules": [
       {
@@ -138,7 +138,7 @@
         "lines": 6413
       }
     ],
-    "syncedAt": "2026-11-28T15:58:13Z",
+    "syncedAt": "2026-11-28T15:59:05Z",
     "device": null,
     "installed": {
       "summary": "",
@@ -2402,6 +2402,11 @@
       "at": "2026-11-28T15:58:13Z",
       "action": "repair",
       "detail": "接受手工改动（hash d9ffe223 → 重建；facts 重新派生）"
+    },
+    {
+      "at": "2026-11-28T15:59:05Z",
+      "action": "facts",
+      "detail": "sync"
     }
   ]
 }
