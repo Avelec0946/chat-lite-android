@@ -109,7 +109,7 @@ export function renderHtml(data, meta) {
 
   const body = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<title>chat-lite 看板</title><style>' + CSS + '</style></head><body data-board-hash="' + esc(meta.hash || '') + '">' +
+    '<title>chat-lite 看板</title><style>' + CSS + '</style></head><body data-board-hash="' + esc(meta.hash || '') + '" data-board-instance="' + esc(meta.instance || '') + '">' +
     '<header><div class="wrap"><div class="kick">chat-lite · 任务看板（程序生成，勿手改）</div>' +
     '<h1>任务看板</h1><div class="chips">' + chips + '</div>' +
     '<div class="gates"><div class="gh">执行规则 <span>违反即失败 · 常显</span></div><ol>' + gates + '</ol></div>' +

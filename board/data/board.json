@@ -1,6 +1,9 @@
 {
   "schema": 2,
-  "updatedAt": "2026-11-28T15:07:14Z",
+  "version": 47,
+  "updatedAt": "2026-11-28T15:30:40Z",
+  "hash": "17cde34f34d39325c1da94294ab66332f222c0b4da7e2a10716725e712eefa43",
+  "instance": "e90c362a6e56",
   "facts": {
     "product": {
       "name": "3.0-maintenance",
@@ -9,9 +12,9 @@
     },
     "branches": {
       "main": "8bd8aed",
-      "maintenance": "640571e",
+      "maintenance": "c96566a",
       "even": false,
-      "aheadBehind": "3/0"
+      "aheadBehind": "4/0"
     },
     "modules": [
       {
@@ -135,7 +138,7 @@
         "lines": 6413
       }
     ],
-    "syncedAt": "2026-11-28T15:07:14Z",
+    "syncedAt": "2026-11-28T15:30:40Z",
     "device": null,
     "installed": {
       "summary": "",
@@ -2236,9 +2239,6 @@
       "revisions": []
     }
   ],
-  "hash": "62fa22da91f029901e4ddfcfb047a0d7393efe6ca48fc391f01f487e0bc65d79",
-  "evil": 1,
-  "version": 43,
   "audit": [
     {
       "at": "2026-11-28T14:35:27Z",
@@ -2319,7 +2319,26 @@
       "at": "2026-11-28T15:07:14Z",
       "action": "facts",
       "detail": "sync"
+    },
+    {
+      "at": "2026-11-28T15:16:41Z",
+      "action": "facts",
+      "detail": "sync"
+    },
+    {
+      "at": "2026-11-28T15:30:11Z",
+      "action": "repair",
+      "detail": "接受手工改动（hash 8d33c304 → 重建；facts 重新派生；丢弃陌生键 evil,__traceHack）"
+    },
+    {
+      "at": "2026-11-28T15:30:18Z",
+      "action": "repair",
+      "detail": "接受手工改动（hash f4d03550 → 重建；facts 重新派生）"
+    },
+    {
+      "at": "2026-11-28T15:30:40Z",
+      "action": "repair",
+      "detail": "接受手工改动（hash 605dd99d → 重建；facts 重新派生）"
     }
-  ],
-  "__traceHack": 1
+  ]
 }

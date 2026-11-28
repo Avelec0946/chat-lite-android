@@ -136,7 +136,7 @@ export function validateItem(it, ids, opts) {
   if (it.priority && !PRIORITY.includes(it.priority)) errs.push('E_PRIORITY ' + it.priority);
   if (it.kind === 'task') {
     if ((it.status === 'todo' || it.status === 'doing') && !it.acceptance) errs.push('E_ACCEPTANCE 激活的待办必须有验收判据（item set --acceptance）');
-    if (it.status === 'done' && !(it.evidence || (it.revisions || []).some(r => r.commit))) errs.push('E_EVIDENCE done 必须带证据或 commit（否则就是自己给自己发奖状）');
+    if (it.status === 'done' && !it.evidence) errs.push('E_EVIDENCE done 必须有 evidence（写清怎么验的；commit 不能代替证据）');
   }
   if (it.kind === 'release' && it.commit && !/^[0-9a-f]{7,40}$/.test(String(it.commit))) errs.push('E_COMMIT release 的 commit 必须是 7-40 位十六进制');
   if (Array.isArray(it.links)) {
