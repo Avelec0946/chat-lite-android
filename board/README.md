@@ -9,6 +9,7 @@
 - **实例绑定**：`board.json` 和生成的 HTML 都带 `instance`（仓库+数据路径的指纹）。拿别的实例的数据来跑会 `E_WRONG_INSTANCE`；覆盖别人实例的 HTML 会 `E_HTML_FOREIGN`（`--force` 才能接管）。
 - **数据带版本与 hash**：`version` 每写 +1；`hash` 覆盖**整个文档（除 hash 自己）**，多一个键都算篡改。hash 缺失或被改 → `E_TAMPERED`。
 - **facts 只能派生**：`repair` / `migrate` 会按 git 重新计算 facts，手写的假版本号/假分支留不下来；没有 git 时 doctor 直接报 `E_STALE_UNVERIFIED`，不许假装最新。
+- **过期判定只看代码**：`main/maintenance` 的比对会忽略 `board/` 下的提交（`git rev-list from..to -- . :(exclude)board`）。否则每次把 board.json 落档都会让 facts 变成"假过期"，形成 commit→stale→sync→commit 的死循环。
 
 ## 用法
 
