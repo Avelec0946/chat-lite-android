@@ -27,6 +27,14 @@ function die(code, msg, next) {
 function sleepSync(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
 
 // ---------- 锁：所有写操作串行化 ----------
+function pidAlive(pid) {
+  if (!pid) return false;
+  try {
+    const out = execFileSync('tasklist', ['/FI', 'PID eq ' + pid, '/NH'], { encoding: 'utf8' });
+    return out.indexOf(String(pid)) >= 0;
+  } catch (e) { return false; }
+}
+// 锁只认「进程还活着」：活着就等（不偷），死了才清。3 分钟还没拿到明确报错。
 function withLock(fn) {
   const t0 = Date.now();
   for (;;) {
@@ -37,12 +45,12 @@ function withLock(fn) {
       break;
     } catch (e) {
       if (e.code !== 'EEXIST') throw e;
-      try {
-        const st = fs.statSync(LOCK);
-        if (Date.now() - st.mtimeMs > 30000) { fs.unlinkSync(LOCK); continue; }
-      } catch (e2) {}
-      if (Date.now() - t0 > 5000) die('E_LOCK', '看板正被另一个进程写入，5s 内没拿到锁：' + LOCK, '稍后重试；确认没有进程在写就删掉这个 .lock');
-      sleepSync(40);
+      let pid = 0;
+      try { pid = parseInt(String(fs.readFileSync(LOCK, 'utf8')).split(/\s+/)[0], 10) || 0; } catch (e2) {}
+      if (pid && !pidAlive(pid)) { try { fs.unlinkSync(LOCK); } catch (e3) {} continue; }
+      if (!pid) { try { if (Date.now() - fs.statSync(LOCK).mtimeMs > 60000) { fs.unlinkSync(LOCK); continue; } } catch (e4) {} }
+      if (Date.now() - t0 > 180000) die('E_LOCK', '看板正被进程 ' + pid + ' 写入，3 分钟没拿到锁：' + LOCK, '确认那笔写是否卡住；进程已死会自动清锁');
+      sleepSync(80);
     }
   }
   try { return fn(); } finally { try { fs.unlinkSync(LOCK); } catch (e) {} }
@@ -51,14 +59,16 @@ function withLock(fn) {
 // ---------- 读 / 校验 / 写 ----------
 function load() {
   if (!fs.existsSync(DATA)) die('E_NO_DATA', 'board.json 不存在：' + DATA);
-  const d = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+  let d;
+  try { d = JSON.parse(fs.readFileSync(DATA, 'utf8')); }
+  catch (e) { die('E_CORRUPT', 'board.json 不是合法 JSON（' + e.message.slice(0, 80) + '）', '从 git 取回上一版：git -C ' + REPO + ' checkout -- board/data/board.json'); }
   if (d.schema !== SCHEMA) die('E_SCHEMA', '数据 schema=' + d.schema + '，程序要 ' + SCHEMA, 'node board/cli.mjs migrate');
   return d;
 }
 function digest(d) {
-  return crypto.createHash('sha256')
-    .update(stableStringify({ schema: d.schema, version: d.version, facts: d.facts, gates: d.gates, items: d.items, audit: d.audit }))
-    .digest('hex');
+  const c = JSON.parse(JSON.stringify(d));
+  delete c.hash;
+  return crypto.createHash('sha256').update(stableStringify(c)).digest('hex');
 }
 function verify(d) {
   if (!d.hash) die('E_TAMPERED', 'board.json 没有 hash 字段（被删过？）', 'node board/cli.mjs repair --accept');
@@ -76,7 +86,7 @@ function writeOnce(d) {
 function audit(d, action, detail) {
   d.audit = d.audit || [];
   d.audit.push({ at: nowISO(), action, detail: cap('detail', detail) });
-  if (d.audit.length > 200) d.audit.splice(0, d.audit.length - 200);
+  if (d.audit.length > 500) d.audit.splice(0, d.audit.length - 500);
 }
 function render(d) {
   fs.mkdirSync(path.dirname(OUT_HTML), { recursive: true });
@@ -94,14 +104,24 @@ function mutate(action, fn) {
       if (!item) die('E_INTERNAL', 'trace 需要条目');
       item.revisions = item.revisions || [];
       item.revisions.push({ at: nowISO(), kind: o.kind, summary: cap('summary', o.summary), commit: o.commit || '', by: o.by || 'agent' });
+      if (item.revisions.length > 200) {
+        const moved = item.revisions.splice(0, item.revisions.length - 200);
+        d.history = d.history || [];
+        moved.forEach(r => d.history.push({ id: item.id, rev: r }));
+        if (d.history.length > 5000) d.history.splice(0, d.history.length - 5000);
+      }
       traced++;
     };
     const auditBefore = (d.audit || []).length;
     const out = fn(d, trace);
     const auditAfter = (d.audit || []).length;
-    if (!traced && auditAfter === auditBefore) die('E_NO_TRACE', '内部错误：这次写操作没有留下任何变更记录（每个写都必须能被看见）');
+    if (!traced && auditAfter === auditBefore) die('E_NO_TRACE', '这次写没有留下任何变更记录（拒绝静默写入）');
     writeOnce(d);
-    render(d);
+    try { render(d); }
+    catch (e) {
+      console.error('E_RENDER  数据已写入（v' + d.version + '），但 board.html 渲染失败：' + e.message);
+      process.exitCode = 3;
+    }
     return out === undefined ? d : out;
   });
 }
@@ -120,11 +140,28 @@ function resolveCommit(input) {
   const s = String(input == null ? '' : input).trim();
   if (!s) die('E_COMMIT_REQUIRED', '必须给 --commit <hash>', '例如：--commit ' + short(git(['rev-parse', 'HEAD']) || 'HEAD'));
   if (!/^[A-Za-z0-9._\/~^-]{1,60}$/.test(s)) die('E_BAD_COMMIT', 'commit 只接受 ref 名或十六进制：' + s);
-  const full = gitMust(['rev-parse', '--verify', s + '^{commit}']);
+  let full;
+  try { full = execFileSync('git', ['rev-parse', '--verify', s + '^{commit}'], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim(); }
+  catch (e) { die('E_BAD_COMMIT', '不是仓库里的 commit：' + s); }
   if (!/^[0-9a-f]{40}$/.test(full)) die('E_BAD_COMMIT', '不是 commit 对象：' + s);
+  proveCommit(full);
+  return full;
+}
+// 证据要"真的存在、真的在当前历史里、真的改过东西"
+const COMMIT_CACHE = new Map();
+function proveCommit(full) {
+  const key = String(full);
+  if (COMMIT_CACHE.has(key)) return COMMIT_CACHE.get(key);
+  try { execFileSync('git', ['cat-file', '-e', full + '^{commit}'], { cwd: REPO, stdio: 'ignore' }); }
+  catch (e) { die('E_BAD_COMMIT', 'commit 不存在：' + short(full)); }
   const head = gitMust(['rev-parse', 'HEAD']);
-  try { execFileSync('git', ['merge-base', '--is-ancestor', full, head], { cwd: REPO }); }
+  try { execFileSync('git', ['merge-base', '--is-ancestor', full, head], { cwd: REPO, stdio: 'ignore' }); }
   catch (e) { die('E_NOT_ANCESTOR', 'commit 不是当前分支的祖先：' + short(full) + '（记录只认已合入的历史）', '换个已合入的 commit，或先合并'); }
+  let stat = '';
+  try { stat = execFileSync('git', ['show', '--stat', '--format=', full], { cwd: REPO, encoding: 'utf8' }).trim(); }
+  catch (e) { stat = ''; }
+  if (!stat) die('E_EMPTY_COMMIT', 'commit 没有改动任何文件（空提交不能当证据）：' + short(full), '换一个真正改了代码的 commit');
+  COMMIT_CACHE.set(key, full);
   return full;
 }
 
@@ -206,7 +243,7 @@ CMD.show = (d, a) => {
   const byPri = {};
   active.forEach(t => { byPri[t.priority || '-'] = (byPri[t.priority || '-'] || 0) + 1; });
   L.push('TODO    ' + active.length + ' active / ' + tasks.length + ' total   ' + Object.keys(byPri).sort().map(k => k + ' ' + byPri[k]).join(' · '));
-  const lim = Math.min(parseInt(a.flags.limit || '8', 10) || 8, 20);
+  const lim = Math.max(1, Math.min(parseInt(a.flags.limit || '8', 10) || 8, 20));
   active.slice(0, lim).forEach(t => {
     L.push('  ' + String(t.priority || '--').padEnd(3) + ' ' + String(t.status).padEnd(6) + ' ' + t.id.padEnd(12) + ' ' + t.title + (t.acceptance ? '   → ' + t.acceptance : ''));
   });
@@ -237,7 +274,7 @@ CMD.log = (d, a, trace) => {
 CMD.item = (d, a) => {
   const sub = a._[0];
   if (sub === 'add') {
-    checkFlags(a, ['kind', 'title', 'current', 'acceptance', 'priority', 'status', 'source', 'id', 'links', 'allow-missing', 'commit', 'verified', 'installedAt'], 'item add');
+    checkFlags(a, ['kind', 'title', 'current', 'acceptance', 'priority', 'status', 'source', 'id', 'links', 'allow-missing', 'commit', 'verified', 'installedAt', 'evidence', 'why'], 'item add');
     const kind = String(a.flags.kind || 'task');
     if (!KINDS[kind]) die('E_KIND', '未知 kind：' + kind + '（task/rule/lesson/release/doc）');
     const id = a.flags.id ? cap('id', a.flags.id) : (kind === 'task' ? nextTaskId(d) : nextId(d, kind));
@@ -273,6 +310,7 @@ CMD.item = (d, a) => {
       const x = itemOf(dd, it.id);
       const from = x.status || x.verified || '';
       x.status = st; if (x.kind === 'release') x.verified = st;
+      if (st !== 'dropped') { delete x.droppedReason; delete x.mergedInto; }
       tr(x, { kind: 'state', summary: from + ' → ' + st + (a.flags.reason ? '：' + cap('current', a.flags.reason) : ''), commit });
       return x;
     });
@@ -437,7 +475,16 @@ CMD.doctor = (d) => {
     validateItem(it, new Set([...ids].filter(x => x !== it.id))).forEach(e => issues.push(it.id + ' ' + e));
   });
   try { verify(d); } catch (e) { issues.push(e.message); }
-  factsStale(d).forEach(k => issues.push('E_STALE facts.' + k + ' 与 git 不一致 → facts sync'));
+  if (!git(['rev-parse', '--is-inside-work-tree'])) {
+    issues.push('E_STALE_UNVERIFIED 不在 git 仓库里，facts 无法核验（不许假装是最新的）');
+  } else {
+    factsStale(d).forEach(k => issues.push('E_STALE facts.' + k + ' 与 git 不一致 → facts sync'));
+    d.items.forEach(it => {
+      const last = (it.revisions || []).filter(r => r.commit).slice(-1)[0];
+      if (!last) return;
+      try { proveCommit(String(last.commit)); } catch (e) { issues.push(it.id + ' ' + (e.code || 'E_BAD_COMMIT') + ' revision.commit ' + String(last.commit).slice(0, 8)); }
+    });
+  }
   const f = d.facts || {};
   if (!f.syncedAt) issues.push('E_STALE 从未 sync 过 facts');
   if (!d.gates || !d.gates.length) issues.push('E_GATES 没有执行规则');
@@ -459,22 +506,26 @@ CMD.repair = (d, a) => {
   if (!a.flags.accept) die('E_ACCEPT', 'repair 需要 --accept 明确接受当前内容');
   withLock(() => {
     const dd = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+    const oldHash = dd.hash || '';
     dd.audit = dd.audit || [];
-    dd.audit.push({ at: nowISO(), action: 'repair', detail: '接受一次手工改动（hash 重建）' });
+    dd.audit.push({ at: nowISO(), action: 'repair', detail: '接受手工改动（hash ' + short(oldHash) + ' → 重建；facts 会重新派生）' });
+    dd.facts = collectFacts(dd, { flags: {} });     // facts 是派生事实，不接受手写
     writeOnce(dd);
+    console.log('repaired: hash 重建，facts 已按 git 重新派生（v' + dd.version + '）');
   });
-  console.log('repaired: hash 已重建，并记了一条 audit');
 };
 
 CMD.export = (d, a) => {
   checkFlags(a, ['out'], 'export');
   const out = a.flags.out ? checkPath(a.flags.out, { base: REPO, allowMissing: true }).path : path.join(HERE, 'data', 'export.json');
+  fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify({ meta: { version: d.version, hash: d.hash, at: nowISO() }, board: d }, null, 2), 'utf8');
   console.log('exported v' + d.version + ' → ' + out + '（改完 import 回来；版本变了会被拒）');
 };
 
 CMD.import = (d, a) => {
-  checkFlags(a, ['in', 'force', 'replace'], 'import');
+  checkFlags(a, ['in', 'force'], 'import');
+  if (a.flags.replace !== undefined) die('E_USAGE', '--replace 已移除：import 不删条码（删条目请用 item drop，会留 tombstones）', '要清掉某项：node board/cli.mjs item drop <id> --reason "…"');
   if (!a.flags.in) die('E_USAGE', 'import --in <file>');
   const src = checkPath(a.flags.in, { base: REPO }).path;
   const raw = JSON.parse(fs.readFileSync(src, 'utf8'));
@@ -484,40 +535,42 @@ CMD.import = (d, a) => {
   if (!a.flags.force && metaVersion !== undefined && metaVersion !== d.version) {
     die('E_STALE_SNAPSHOT', '快照基于 v' + metaVersion + '，当前 v' + d.version + '（期间有别人写过）', '先 export 取新基线，或加 --force 明确覆盖');
   }
-  const seen = new Set();
   const errs = [];
+  const seen = new Set();
+  const seenSig = new Set();
+  const badGates = !Array.isArray(payload.gates) ? 'gates 必须是数组'
+    : payload.gates.filter(g => !g || typeof g.short !== 'string' || !g.short.trim() || typeof g.text !== 'string' || !g.text.trim()).length ? 'gates 每项必须有非空 short 与 text' : '';
+  if (badGates) errs.push('E_GATES ' + badGates);
   payload.items.forEach(it => {
     if (seen.has(it.id)) errs.push('E_DUP ' + it.id);
-    const e = validateItem(it, new Set(seen));
-    if (e.length) errs.push(it.id + ' ' + e.join('; '));
     seen.add(it.id);
+    const e = validateItem(it, new Set());
+    if (e.length) errs.push(it.id + ' ' + e.join('; '));
+    (it.revisions || []).forEach(r => {
+      const sig = stableStringify(r);
+      if (seenSig.has(it.id + '|' + sig)) errs.push('E_DUP ' + it.id + ' revision 重复');
+      seenSig.add(it.id + '|' + sig);
+      if (r.commit) { try { proveCommit(String(r.commit)); } catch (x) { errs.push(it.id + ' ' + (x.code || 'E_BAD_COMMIT') + ' revision.commit ' + String(r.commit).slice(0, 8)); } }
+    });
   });
-  if (errs.length) die('E_INVALID', 'import 校验失败（' + errs.length + ' 条）：\n  ' + errs.slice(0, 12).join('\n  '), '修好再导入；注意 import 不接受 facts');
+  if (errs.length) die('E_INVALID', 'import 校验失败（' + errs.length + ' 条）：\n  ' + errs.slice(0, 12).join('\n  '), '修好再导入；import 不接受 facts、也不会删条目');
   mutate('import', (dd, tr) => {
     const before = new Map(dd.items.map(i => [i.id, i]));
-    const incoming = new Set(payload.items.map(i => i.id));
-    let added = 0, changed = 0, removed = 0;
+    let added = 0, changed = 0;
     payload.items.forEach(it => {
       const old = before.get(it.id);
       if (!old) { dd.items.push(it); added++; tr(it, { kind: 'import', summary: '导入新增：' + cap('title', it.title) }); return; }
-      // 只比"看得见的内容"，不比 revisions：历史不可被 import 回退
       const strip = x => { const c = Object.assign({}, x); delete c.revisions; return stableStringify(c); };
       if (strip(old) === strip(it)) return;
-      const idx = dd.items.indexOf(old);
       const kept = old.revisions || [];
-      const incoming = (it.revisions || []).filter(r => !kept.some(k => stableStringify(k) === stableStringify(r)));
-      dd.items[idx] = Object.assign({}, it, { revisions: kept.concat(incoming) });
+      const keptSig = new Set(kept.map(k => stableStringify(k)));
+      const extra = (it.revisions || []).filter(r => !keptSig.has(stableStringify(r)));
+      dd.items[dd.items.indexOf(old)] = Object.assign({}, it, { revisions: kept.concat(extra) });
       changed++;
       tr(it, { kind: 'import', summary: '导入覆盖：' + cap('title', it.title) });
     });
-    if (a.flags.replace) {
-      dd.items = dd.items.filter(x => {
-        if (incoming.has(x.id)) return true;
-        removed++; return false;
-      });
-    }
     if (payload.gates) dd.gates = payload.gates;
-    audit(dd, 'import', path.basename(src) + '：+' + added + ' ~' + changed + ' -' + removed + (a.flags.replace ? '（整包替换）' : ''));
+    audit(dd, 'import', path.basename(src) + '：+' + added + ' ~' + changed + '（import 不删条目）');
   });
   console.log('imported ' + payload.items.length + ' items（已校验、已记 audit；facts 未被修改）');
 };
@@ -528,6 +581,7 @@ CMD.migrate = () => {
     if (raw.schema === SCHEMA) { console.log('已是 schema ' + SCHEMA + '，无需迁移'); return; }
     raw.schema = SCHEMA;
     raw.version = Number(raw.version) || 1;
+    raw.facts = collectFacts(raw, { flags: {} });
     raw.audit = raw.audit || [];
     raw.audit.push({ at: nowISO(), action: 'migrate', detail: 'schema 1 → 2：加 version/audit、revision.kind、grapheme 上限' });
     (raw.items || []).forEach(it => {

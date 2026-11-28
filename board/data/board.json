@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "updatedAt": "2026-11-28T14:39:20Z",
+  "updatedAt": "2026-11-28T15:07:14Z",
   "facts": {
     "product": {
       "name": "3.0-maintenance",
@@ -9,9 +9,9 @@
     },
     "branches": {
       "main": "8bd8aed",
-      "maintenance": "89feaec",
+      "maintenance": "640571e",
       "even": false,
-      "aheadBehind": "2/0"
+      "aheadBehind": "3/0"
     },
     "modules": [
       {
@@ -135,7 +135,7 @@
         "lines": 6413
       }
     ],
-    "syncedAt": "2026-11-28T14:38:58Z",
+    "syncedAt": "2026-11-28T15:07:14Z",
     "device": null,
     "installed": {
       "summary": "",
@@ -2236,8 +2236,9 @@
       "revisions": []
     }
   ],
-  "hash": "e9de7845808783abe9faa75fba903c85d4672abbc4b919330e6ba58481cc2201",
-  "version": 38,
+  "hash": "62fa22da91f029901e4ddfcfb047a0d7393efe6ca48fc391f01f487e0bc65d79",
+  "evil": 1,
+  "version": 43,
   "audit": [
     {
       "at": "2026-11-28T14:35:27Z",
@@ -2293,6 +2294,31 @@
       "at": "2026-11-28T14:39:20Z",
       "action": "repair",
       "detail": "接受一次手工改动（hash 重建）"
+    },
+    {
+      "at": "2026-11-28T15:06:28Z",
+      "action": "repair",
+      "detail": "接受手工改动（hash e9de7845 → 重建；facts 会重新派生）"
+    },
+    {
+      "at": "2026-11-28T15:06:48Z",
+      "action": "repair",
+      "detail": "接受手工改动（hash 7e26c1d6 → 重建；facts 会重新派生）"
+    },
+    {
+      "at": "2026-11-28T15:06:55Z",
+      "action": "repair",
+      "detail": "接受手工改动（hash 6037e06c → 重建；facts 会重新派生）"
+    },
+    {
+      "at": "2026-11-28T15:06:55Z",
+      "action": "repair",
+      "detail": "接受手工改动（hash 40b24949 → 重建；facts 会重新派生）"
+    },
+    {
+      "at": "2026-11-28T15:07:14Z",
+      "action": "facts",
+      "detail": "sync"
     }
   ],
   "__traceHack": 1

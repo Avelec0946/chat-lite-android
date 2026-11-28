@@ -100,6 +100,10 @@ export function checkPath(p, opts) {
     const e = new Error('E_NOT_FOUND path=' + abs + '（链接必须指向真实文件；确实还没写就加 --allow-missing）');
     e.code = 'E_NOT_FOUND'; throw e;
   }
+  if (mustExist && fs.statSync(abs).isDirectory()) {
+    const e = new Error('E_NOT_FILE path=' + abs + '（链接要指向文件，不是目录）');
+    e.code = 'E_NOT_FILE'; throw e;
+  }
   return { path: abs, zone };
 }
 
