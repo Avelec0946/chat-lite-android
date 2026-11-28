@@ -1,6 +1,6 @@
 ﻿// ===== providers.js : 聊天接口管理模块（v2.0 拆分）=====
 // 模块名：providers.js
-// 版本：v76（cache-bust）
+// 版本：v103（cache-bust）
 // 迁移日期：2026-07-26
 // 来源：从 app.js 拆分
 // 职责：聊天 Provider 系统的模板、归一化、UI 渲染、编辑、测试、保存、迁移
@@ -170,12 +170,38 @@ function resolveTemplate(str, vars) {
   return str.replace(/\{(\w+)\}/g, function(m, k) { return vars[k] !== undefined ? vars[k] : m; });
 }
 
+// 把「接口地址的路径前缀」与「Endpoint 路径」拼成完整 URL。
+// 旧写法是 new URL(endpointPath, baseUrl)：endpointPath 以 / 开头，会被当成**绝对路径**，
+// baseUrl 里的路径前缀被整个丢掉 —— 例如 https://opencode.ai/inference/go/openai + /v1/chat/completions
+// 变成 https://opencode.ai/v1/chat/completions（那是官网，返回 404）。v3.0.21 修。
+function joinUpstreamUrl(baseUrl, endpointPath) {
+  var base = normalizeBaseUrl(baseUrl);
+  var ep = String(endpointPath || '');
+  if (/^https?:\/\//i.test(ep)) return new URL(ep);
+  if (!/^https?:\/\//i.test(base)) {
+    // 地址不合法时保留旧行为，让调用方自己报错
+    return new URL(ep || '/', base || 'http://localhost');
+  }
+  var b = new URL(base);
+  var basePath = b.pathname.replace(/\/+$/, '');
+  var epPath = ep ? (ep.charAt(0) === '/' ? ep : '/' + ep) : '/';
+  // 去重：地址末段与 Endpoint 首段相同（https://x/api + /api/v1/...）时不重复拼
+  var firstSeg = epPath.split('/')[1] || '';
+  if (basePath && firstSeg && basePath.split('/').pop() === firstSeg) {
+    epPath = epPath.slice(firstSeg.length + 1) || '/';
+  }
+  b.pathname = (basePath + epPath).replace(/\/{2,}/g, '/');
+  b.search = '';
+  b.hash = '';
+  return b;
+}
+
 function buildUpstreamPayload(provider, body) {
   var p = normalizeProvider(provider);
-  var url = new URL(resolveTemplate(p.endpointPath, {
+  var url = joinUpstreamUrl(p.baseUrl, resolveTemplate(p.endpointPath, {
     model: body.model,
     apiVersion: body.apiVersion || p.extraQuery['api-version'] || '2024-06-01'
-  }), p.baseUrl);
+  }));
 
   Object.entries(p.extraQuery || {}).forEach(function(kv) {
     url.searchParams.set(kv[0], kv[1]);
