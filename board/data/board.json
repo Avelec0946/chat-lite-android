@@ -1,8 +1,8 @@
 {
   "schema": 2,
-  "version": 54,
-  "updatedAt": "2026-11-28T15:47:43Z",
-  "hash": "8d7307cf0102e43461e79c78b615e59c67ed6cda7c5d5ae99f526c39a4c6977f",
+  "version": 57,
+  "updatedAt": "2026-11-28T15:49:58Z",
+  "hash": "d9ffe2230baffc9d69291f89bc38179be035218e0dd7f476a7c460afbcf7f743",
   "instance": "e90c362a6e56",
   "facts": {
     "product": {
@@ -12,9 +12,9 @@
     },
     "branches": {
       "main": "8bd8aed",
-      "maintenance": "883a5cc",
+      "maintenance": "c1ae0b1",
       "even": false,
-      "aheadBehind": "13/0"
+      "aheadBehind": "15/0"
     },
     "modules": [
       {
@@ -138,7 +138,7 @@
         "lines": 6413
       }
     ],
-    "syncedAt": "2026-11-28T15:47:43Z",
+    "syncedAt": "2026-11-28T15:49:58Z",
     "device": null,
     "installed": {
       "summary": "",
@@ -178,10 +178,10 @@
       "kind": "task",
       "title": "看板程序化改造（board CLI + HTML）",
       "current": "v5 已落；三轮独立核验的 P0/P1 全部收口",
-      "status": "doing",
+      "status": "done",
       "priority": "P0",
       "acceptance": "show ≤40 行可读；log 一条命令记完；board.html 折叠两行",
-      "evidence": "board/cli.mjs + board/lib/*",
+      "evidence": "三轮独立核验（2+2+2 名子代理）：doctor 0 issues；16 并发写 16/16 无丢失；import 不可伪造 facts/gates；实例绑定挡住副本覆盖；show 12 行 / log 一条命令 / HTML 折叠两行",
       "source": "2026-11-28 用户拍板",
       "links": [],
       "revisions": [
@@ -210,6 +210,20 @@
           "kind": "log",
           "summary": "v5：原子锁 + 版本 CAS + doctor 验全部 commit + 修订上限",
           "commit": "883a5ccbf194df124c63e85687a45169f1bef591",
+          "by": "agent"
+        },
+        {
+          "at": "2026-11-28T15:49:57Z",
+          "kind": "set",
+          "summary": "改：evidence",
+          "commit": "",
+          "by": "agent"
+        },
+        {
+          "at": "2026-11-28T15:49:57Z",
+          "kind": "state",
+          "summary": "doing → done",
+          "commit": "c1ae0b185b117c7303131e1a78aa83e545f21f9c",
           "by": "agent"
         }
       ]
@@ -2376,6 +2390,11 @@
     },
     {
       "at": "2026-11-28T15:47:43Z",
+      "action": "facts",
+      "detail": "sync"
+    },
+    {
+      "at": "2026-11-28T15:49:58Z",
       "action": "facts",
       "detail": "sync"
     }
