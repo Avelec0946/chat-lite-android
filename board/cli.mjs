@@ -400,7 +400,6 @@ CMD.facts = (d, a) => {
   const out = mutate('facts', (dd) => {
     dd.facts = collectFacts(dd, a);
     audit(dd, 'facts', 'sync' + (a.flags.device ? ' (device)' : ''));
-    dd.__traceHack = 1;
     return dd.facts;
   });
   console.log('facts synced: main=' + out.branches.main + ' maint=' + out.branches.maintenance + ' even=' + out.branches.even + ' modules=' + (out.modules || []).length);
